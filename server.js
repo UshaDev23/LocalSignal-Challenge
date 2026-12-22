@@ -4,6 +4,11 @@ const express = require("express"),
 app.use(express.json({ limit: "10kb" }), express.static("public"));
 app.use("/leaflet", express.static("node_modules/leaflet/dist"));
 app.use("/icons", express.static("node_modules/lucide/dist/umd"));
+const postgres = require("./postgres");
+const pool =
+  !process.env.DEMO_TEST && process.env.LOCALSIGNAL_DATABASE_URL
+    ? postgres.connect(process.env.LOCALSIGNAL_DATABASE_URL)
+    : null;
 const now = Date.now();
 const reports = [
   [
@@ -151,14 +156,18 @@ const board = [
   time: now,
 }));
 const data =
-  !process.env.DEMO_TEST && fs.existsSync("data.json")
+  !pool && !process.env.DEMO_TEST && fs.existsSync("data.json")
     ? JSON.parse(fs.readFileSync("data.json"))
     : { reports, board };
 data.reports.forEach((r, i) => {
   if (i < reports.length && r.count === 1) r.time = reports[i].time;
 });
-app.get("/api", (_, res) => res.set("Cache-Control", "no-store").json(data));
-app.post("/api", (req, res) => {
+app.get("/api", async (_, res) =>
+  res
+    .set("Cache-Control", "no-store")
+    .json(pool ? await postgres.read(pool) : data),
+);
+app.post("/api", async (req, res) => {
   let reportId;
   const b = req.body,
     clean = (k) =>
@@ -173,6 +182,14 @@ app.post("/api", (req, res) => {
   };
   if (!item.title || !item.place) return res.sendStatus(400);
   if (["Need", "Offer"].includes(b.kind) && clean("resource")) {
+    if (pool)
+      return res.json(
+        await postgres.save(pool, {
+          ...item,
+          kind: b.kind,
+          resource: clean("resource"),
+        }),
+      );
     data.board.unshift({ ...item, kind: b.kind, resource: clean("resource") });
   } else {
     const { lat, lng, type } = b;
@@ -186,6 +203,15 @@ app.post("/api", (req, res) => {
       Math.abs(lng) > 180
     )
       return res.sendStatus(400);
+    const source = ["Local news", "WhatsApp", "Phone", "Social media"].includes(
+      b.source,
+    )
+      ? b.source
+      : "Community";
+    if (pool)
+      return res.json(
+        await postgres.save(pool, { ...item, type, lat, lng, source }),
+      );
     const same = data.reports.find(
       (r) =>
         !r.verified &&
@@ -207,15 +233,14 @@ app.post("/api", (req, res) => {
         id: data.reports.length,
         verified: false,
         count: 1,
-        source: ["Local news", "WhatsApp", "Phone", "Social media"].includes(
-          b.source,
-        )
-          ? b.source
-          : "Community",
+        source,
       });
   }
   if (!process.env.DEMO_TEST)
     fs.writeFileSync("data.json", JSON.stringify(data));
   res.json({ ...data, reportId });
 });
+app.use((err, req, res, next) =>
+  res.sendStatus(err.status === 400 ? 400 : 503),
+);
 module.exports = app.listen(process.env.PORT || 3000, "127.0.0.1");

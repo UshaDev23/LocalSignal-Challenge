@@ -55,3 +55,7 @@ For future sessions record the selected model and effort before starting. Use a 
 ## 22 December | Database preparation
 
 The builder has no Supabase account yet. Codex prepared a SQL migration and ran it against in-memory PostgreSQL via PGlite. This tests constraints and a denied visitor read before provisioning. Separate report rows preserve incident freshness. Three existing API tests and one schema test passed. No hosted project, data transfer or live integration is claimed. Model selection and reasoning effort unrecorded. Find this change with git log -- schema.test.js.
+
+## Hosted schema and storage adapter
+
+Following project creation, Codex applied the schema through Supabase SQL Editor. pg_tables returned help_posts, incident_reports and incidents with rowsecurity true. No fixtures uploaded. The optional pg adapter passed local PGlite checks for duplicate submissions and help posts. Hosted Express connectivity awaits private configuration. Model and effort unrecorded. See git log -- postgres.js.

@@ -109,4 +109,8 @@ git archive --format=zip --output=LocalSignal-source.zip HEAD
 
 The existing Express server still runs with local JSON. The first PostgreSQL migration is [core schema](supabase/migrations/20261222000100_core.sql). It groups reports under incidents and stores needs and offers together for matching. Run `node --test schema.test.js` to try it in a disposable PGlite database without an account. No existing data is uploaded.
 
-For hosted setup create an empty LocalSignal project at https://supabase.com/dashboard. Keep the generated password private. In a new project the migration can be run once using SQL Editor. It creates a private localsignal schema with row-level security and no browser policies. Check the localsignal schema rather than public. Server connection and authentication are separate future steps.
+For hosted setup create an empty LocalSignal project at https://supabase.com/dashboard. Keep the generated password private. In a new project the migration can be run once using SQL Editor. It creates a private localsignal schema with row-level security and no browser policies. Check the localsignal schema rather than public. The hosted LocalSignal schema was already created through SQL Editor. Do not rerun the migration there. Authentication remains pending.
+
+## Enable hosted PostgreSQL
+
+With Node 24, run npm ci after updating dependencies. In the project root create a private .env with LOCALSIGNAL_DATABASE_URL set to the complete Session pooler URI from Supabase Connect. Substitute the URL-encoded database password locally. Omit query parameters. The pg driver checks the TLS certificate. Keep this server-only, use a dedicated least-privilege database role before deployment and never commit the URI. Restart npm start. Without this variable the local demo remains active. Hosted mode starts empty and never imports data.json. Only use fictional test data on this unauthenticated prototype.
