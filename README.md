@@ -90,7 +90,7 @@ Run `node --test api.test.js` for API checks or `npm test` for both suites with 
 
 ## Before public use
 
-Keep this project local. There is no authentication, moderation queue, rate limiting, durable multi-user database or independent verification. Avoid sensitive details. Reports and board posts remain on disk and in browser snapshots. External tile requests reveal the viewed area.
+Keep this project local. The local demo allows anonymous posts. There is no moderation queue, rate limiting, durable multi-user database or independent verification. Avoid sensitive details. Reports and board posts remain on disk and in browser snapshots. External tile requests reveal the viewed area.
 
 Source selection is manual. AI extraction, automated social ingestion, background push, SMS and email are future work. Prioritize authorized feeds and human review, then add a geospatial database, audit history, expiry and resolution workflows, opt-in delivery, production map and routing services, and accessibility and field testing. Any future language model should suggest structured fields and possible duplicates for review. It should never assign verified status.
 
@@ -107,12 +107,32 @@ git archive --format=zip --output=LocalSignal-source.zip HEAD
 
 ## Phase 1 database preparation
 
-The existing Express server still runs with local JSON. The first PostgreSQL migration is [core schema](supabase/migrations/20261222000100_core.sql). It groups reports under incidents and stores needs and offers together for matching. Run `node --test schema.test.js` to try it in a disposable PGlite database without an account. No existing data is uploaded.
+Express defaults to local JSON when no database is configured. The first PostgreSQL migration is [core schema](supabase/migrations/20261222000100_core.sql). It groups reports under incidents and stores needs and offers together for matching. Run `node --test schema.test.js` to try it in a disposable PGlite database without an account. No existing data is uploaded.
 
-For hosted setup create an empty LocalSignal project at https://supabase.com/dashboard. Keep the generated password private. In a new project the migration can be run once using SQL Editor. It creates a private localsignal schema with row-level security and no browser policies. Check the localsignal schema rather than public. The hosted LocalSignal schema was already created through SQL Editor. Do not rerun the migration there. Authentication remains pending.
+For hosted setup create an empty LocalSignal project at https://supabase.com/dashboard. Keep the generated password private. In a new project the migration can be run once using SQL Editor. It creates a private localsignal schema with row-level security and no browser policies. Check the localsignal schema rather than public. The hosted LocalSignal schema was already created through SQL Editor. Do not rerun the migration there. Hosted mode requires the Auth configuration below.
 
 ## Enable hosted PostgreSQL
 
 With Node 24, run npm ci after updating dependencies. In the project root create a private .env with LOCALSIGNAL_DATABASE_URL set to the complete Session pooler URI from Supabase Connect. Substitute the URL-encoded database password locally. Omit query parameters. The pg driver checks the TLS certificate. Keep this server-only, use a dedicated least-privilege database role before deployment and never commit the URI. Restart npm start. Without this variable the local demo remains active. Hosted mode starts empty and never imports data.json. Only use fictional test data on this unauthenticated prototype.
 
 The server uses the public Supabase Root 2021 CA in prod-ca-2021.crt for database connections only. Replace the entire password placeholder including both square brackets. The certificate expires 26 April 2031. See [Supabase TLS guidance](https://supabase.com/docs/guides/platform/ssl-enforcement).
+
+
+## Phase 2 | Email registration and login
+
+The offline-friendly local demo works without a Supabase account. For hosted mode configure a private .env file with the following settings, using the same project for Auth and PostgreSQL.
+
+```dotenv
+PORT=3082
+LOCALSIGNAL_DATABASE_URL=your_session_pooler_uri
+SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_REPLACE_ME
+```
+
+Enable email signups and confirmation in Supabase Authentication. Add http://127.0.0.1:3082/ to URL Configuration > Redirect URLs. Start with npm start and use that exact address. For a deployment, allow the exact HTTPS origin with a trailing slash. Only the publishable key and project URL reach the browser. Never substitute a secret or service role key.
+
+Choose Log in, then New here? Create account. Use a password of at least eight characters. Open the confirmation email on the same computer. Return to Log in if the browser did not automatically sign in. Account shows the current email and offers local logout. The Supabase JavaScript SDK persists and refreshes the session. Use a private device and log out after testing.
+
+Guests can browse the map and help board. The hosted API checks the bearer token with Supabase getUser and requires a confirmed email before accepting either type of post. Identity does not verify incident content. Posts are still public and are not linked to profiles. Profile records, role permissions, password recovery and moderation are future work.
+
+The server gate is in auth.js and the dialog and session logic in public/account.js. npm test includes auth.test.js for gate decisions and auth-browser.js on port 3102 for simulated mobile signup, confirmation prompt, login, reload and logout. These tests do not send email. A real inbox confirmation and signed-in write require separate live testing.

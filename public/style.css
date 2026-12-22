@@ -458,3 +458,81 @@ dialog .card {
     white-space: nowrap;
   }
 }
+#account[hidden] {
+  display: none;
+}
+#account,
+.auth-switch {
+  color: #225be7;
+}
+.auth-intro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.auth-intro p {
+  margin: 0;
+}
+.auth-switch {
+  margin: 12px auto 0;
+  font-size: 13px;
+}
+label.reveal {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  cursor: pointer;
+}
+.reveal input {
+  width: auto;
+  accent-color: #225be7;
+}
+#error,
+#logoutError {
+  color: #ab2335;
+}
+#error:empty {
+  display: none;
+}
+#panel form button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+header .primary {
+  gap: 4px;
+}
+.long-label {
+  margin-left: 0;
+  white-space: nowrap;
+}
+@media (max-width: 1020px) {
+  .right {
+    gap: 2px;
+  }
+  nav {
+    gap: 3px;
+  }
+  header {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 550px) {
+  .long-label {
+    display: none;
+  }
+  #account {
+    font-size: 13px;
+    padding: 7px;
+  }
+  header strong {
+    gap: 4px;
+  }
+  header .primary svg {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  header strong img {
+    display: none;
+  }
+}

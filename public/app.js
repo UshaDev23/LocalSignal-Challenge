@@ -225,6 +225,7 @@ function area() {
 const fields =
   '<label>Title<input required maxlength="80" name="title"></label><label>Location name<input required maxlength="70" name="place"></label><label>Details<textarea maxlength="250" name="description"></textarea></label>';
 function report(p = map.getCenter()) {
+  if (!canPost(() => report(p))) return;
   form(
     "Report incident",
     `<small>Demo only. Do not include personal information.</small><label>Category<select name="category">${opts(names)}</select></label>${fields}<label>Source<select name="source">${opts(["Community", "WhatsApp", "Local news", "Phone", "Social media"])}</select></label><small>Pin at ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}. Pan before opening or right-click the map to change it.</small>`,
@@ -266,6 +267,7 @@ function help() {
   };
 }
 function postHelp() {
+  if (!canPost(postHelp)) return;
   form(
     "Post to help board",
     `<small>Public demo. Omit private details.</small><select name="kind">${opts(["Need", "Offer"])}</select><select name="resource">${opts(["Water", "Food", "Shelter", "Transport", "Volunteers", "Medical"])}</select>${fields}`,
@@ -303,11 +305,15 @@ async function sync(body) {
     body
       ? {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(await accountHeaders()),
+          },
           body: JSON.stringify(body),
         }
       : {},
   );
+  if (res.status === 401) throw Error("Log in again to post.");
   if (!res.ok) throw Error("Check your input and connection.");
   const next = await res.json(),
     last = Math.max(0, ...data.reports.map((r) => r.time));
@@ -328,7 +334,8 @@ async function sync(body) {
 async function save(b) {
   try {
     return await sync(b);
-  } catch {
+  } catch (err) {
+    if (err.message.includes("Log in")) throw err;
     throw Error(
       "Could not confirm submission. Check fields and server connection.",
     );

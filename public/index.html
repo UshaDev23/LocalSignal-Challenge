@@ -21,10 +21,13 @@
         ><button onclick="routes()"><i data-lucide="route"></i>Routes</button>
       </nav>
       <div class="right">
+        <button id="account" onclick="account()" hidden>Log in</button>
         <button aria-label="Alerts" onclick="alerts()" id="bell">
           <i data-lucide="bell"></i></button
         ><button class="primary" onclick="report()">
-          <i data-lucide="plus"></i>Report incident
+          <i data-lucide="plus"></i>Report<span class="long-label">
+            incident</span
+          >
         </button>
       </div>
     </header>
@@ -92,6 +95,9 @@
     </dialog>
     <script src="/leaflet/leaflet.js"></script>
     <script src="/icons/lucide.min.js"></script>
+    <script src="/sdk/supabase.js"></script>
+    <script src="/auth-config.js"></script>
     <script src="/app.js"></script>
+    <script src="/account.js"></script>
   </body>
 </html>

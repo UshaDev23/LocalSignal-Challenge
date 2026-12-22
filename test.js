@@ -1,11 +1,13 @@
 const server = require("node:child_process").fork("./server.js", [], {
   env: { ...process.env, PORT: 3101, DEMO_TEST: "1" },
 });
+const ready = require("node:events").once(server, "message");
 const { chromium } = require("playwright-core"),
   assert = require("node:assert");
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });
   try {
+    await ready;
     const p = await browser.newPage();
     p.setDefaultTimeout(5000);
     const errors = [];

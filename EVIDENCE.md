@@ -63,3 +63,7 @@ Following project creation, Codex applied the schema through Supabase SQL Editor
 ## Hosted read verification
 
 The builder configured the private connection. Codex diagnosed the TLS trust chain and URI placeholder formatting. The pg pool now trusts the public Supabase CA locally with certificate verification enabled. A fresh Express instance returned HTTP 200 for GET /api and matched the direct hosted read with zero reports and zero help posts. No hosted writes tested. The first temporary probe had a Windows Node shutdown assertion after reading. The subsequent check closed the standalone pool normally. Model and effort unrecorded.
+
+## Phase 2 | Supabase Auth
+
+Builder request — add registration and login. Codex checked the dashboard, allowed the local return URL, integrated the official client and added a server check. Public reading preserves access to emergency information. Confirmed accounts are required for hosted writes. Live checks returned 200 from Auth settings and GET /api and 401 on a guest POST. Chrome with simulated responses covered password mismatch, confirmation instructions, login, persistent session and logout. The initial browser test raced server startup, so both browser tests now wait for a listening event. No signup emails or hosted test posts were sent. Model and effort unrecorded. See git log -- auth.js.

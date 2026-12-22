@@ -9,6 +9,8 @@ const pool =
   !process.env.DEMO_TEST && process.env.LOCALSIGNAL_DATABASE_URL
     ? postgres.connect(process.env.LOCALSIGNAL_DATABASE_URL)
     : null;
+app.use("/sdk", express.static("node_modules/@supabase/supabase-js/dist/umd"));
+require("./auth").installAuth(app, Boolean(pool));
 const now = Date.now();
 const reports = [
   [
@@ -244,3 +246,5 @@ app.use((err, req, res, next) =>
   res.sendStatus(err.status === 400 ? 400 : 503),
 );
 module.exports = app.listen(process.env.PORT || 3000, "127.0.0.1");
+if (process.send && process.env.DEMO_TEST)
+  module.exports.once("listening", () => process.send("ready"));
