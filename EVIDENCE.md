@@ -2,6 +2,16 @@
 
 Draft for the workshop competition. The intermediate stage names are provisional until checked against the organizer's guide. This is a retrospective from actual work in the project conversation. No interviews, field deployment or live emergency data are claimed.
 
+## Competition dates and checklist
+
+Workshop attended 5 December 2026, as supplied by the builder. The [GeeksforGeeks challenge page](https://www.geeksforgeeks.org/build-with-codex-access-code) states one month from attendance. The calendar-month calculation gives 5 January 2027. No cutoff time or time zone is published there. Aim to submit by 3 January 2027 IST. The [submission form](https://docs.google.com/forms/d/e/1FAIpQLScmhNGybHj5MBDIqfYy_u_bZWBR7xec9_VbiInaSVbRYESVjg/viewform) required sign-in during review. Additional fields remain unchecked.
+
+- By 29 December, finish the seven-day sprint. Test whether users distinguish an original report from a repeat and record the results.
+- By 1 January, review the public Git history and AGENTS.md, verify the six intermediate stage labels against workshop materials and attach actual session evidence for models and effort.
+- By 3 January, check the public repository and release links in a signed-out window, then submit the solo entry and save confirmation.
+
+The source ZIP was extracted to a fresh directory on 22 December 2026. npm ci succeeded, all three API tests passed and the Chrome smoke test passed. The archive still needs a public download link.
+
 ## Short demonstration
 
 Enter a fictional report called "Water across crossing" at the map centre. Submit it again at the same point with WhatsApp selected. Open the result. Expect one unverified pin, two submissions, the original time and a separate last-repeat time. Show how the API test checks this without waiting for a real emergency. Then show a water request and the matching offer.
@@ -36,7 +46,8 @@ For future sessions record the selected model and effort before starting. Use a 
 
 ## Remaining submission checks
 
-- Confirm workshop date, exact deadline, stage labels and evidence format.
+- Check the signed-in form for cutoff details, stage labels and evidence format.
 - Add the builder's own explanation of the annoying situation, choices and trade-offs. Capture consented, anonymized usability feedback if available.
 - Try to falsify the demo with a paraphrased forward. Exact title matching misses it. Record this limitation and any change measured against a small labelled dataset.
-- Publish the reviewed repository, verify a green hosted check and attach the runnable source ZIP. Test from a fresh folder. Record the public URLs and a short demo video if permitted.
+- Publish the reviewed repository, verify a green hosted check and attach the runnable source ZIP. Record the public URLs and a short demo video if permitted.
+
