@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#225be7" />
+    <title>LocalSignal · Emergency map</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <strong><img src="/icon.svg" width="38" />LocalSignal</strong>
+      <nav>
+        <button class="active" onclick="home()">
+          <i data-lucide="map"></i>Live map</button
+        ><button onclick="help()">
+          <i data-lucide="hand-heart"></i>Help board</button
+        ><button onclick="routes()"><i data-lucide="route"></i>Routes</button>
+      </nav>
+      <div class="right">
+        <button aria-label="Alerts" onclick="alerts()" id="bell">
+          <i data-lucide="bell"></i></button
+        ><button class="primary" onclick="report()">
+          <i data-lucide="plus"></i>Report incident
+        </button>
+      </div>
+    </header>
+    <main>
+      <aside>
+        <section>
+          <div class="row">
+            <h1>Nearby reports</h1>
+            <span id="live">Demo</span>
+          </div>
+          <button id="location" onclick="area()"></button>
+          <div class="row">
+            <label class="search"
+              ><i data-lucide="search"></i
+              ><input
+                id="query"
+                placeholder="Search reports"
+                aria-label="Search reports" /></label
+            ><button
+              class="box"
+              aria-label="Filter reports"
+              onclick="filters()"
+            >
+              <i data-lucide="sliders-horizontal"></i>
+            </button>
+          </div>
+          <div class="row small">
+            <b id="total"></b
+            ><select id="sort" aria-label="Sort">
+              <option>Most recent</option>
+              <option>Nearest</option>
+              <option>Verified first</option>
+            </select>
+          </div>
+        </section>
+        <div id="feed"></div>
+      </aside>
+      <article>
+        <div id="map"></div>
+        <div id="layers"></div>
+        <div class="controls">
+          <button onclick="map.zoomIn()" aria-label="Zoom in">+</button
+          ><button onclick="map.zoomOut()" aria-label="Zoom out">−</button
+          ><button onclick="home()" aria-label="Recenter">
+            <i data-lucide="locate-fixed"></i>
+          </button>
+        </div>
+        <div id="note">Demo data · Not for emergencies</div>
+        <button
+          id="mobile"
+          onclick="
+            document.body.classList.toggle('list');
+            this.innerText = document.body.classList.contains('list')
+              ? 'Show map'
+              : 'View reports';
+          "
+        >
+          View reports
+        </button>
+      </article>
+    </main>
+    <dialog>
+      <button id="close" aria-label="Close" onclick="modal.close()">×</button>
+      <div id="panel"></div>
+    </dialog>
+    <script src="/leaflet/leaflet.js"></script>
+    <script src="/icons/lucide.min.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
