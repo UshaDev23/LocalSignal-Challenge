@@ -104,3 +104,9 @@ For the runnable source release extract the ZIP, open the extracted folder, run 
 ```sh
 git archive --format=zip --output=LocalSignal-source.zip HEAD
 ```
+
+## Phase 1 database preparation
+
+The existing Express server still runs with local JSON. The first PostgreSQL migration is [core schema](supabase/migrations/20261222000100_core.sql). It groups reports under incidents and stores needs and offers together for matching. Run `node --test schema.test.js` to try it in a disposable PGlite database without an account. No existing data is uploaded.
+
+For hosted setup create an empty LocalSignal project at https://supabase.com/dashboard. Keep the generated password private. In a new project the migration can be run once using SQL Editor. It creates a private localsignal schema with row-level security and no browser policies. Check the localsignal schema rather than public. Server connection and authentication are separate future steps.

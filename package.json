@@ -4,7 +4,7 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "test": "node --test api.test.js && node test.js",
+    "test": "node --test api.test.js schema.test.js && node test.js",
     "start": "node server.js"
   },
   "keywords": [],
@@ -17,6 +17,7 @@
     "lucide": "^1.94.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "playwright-core": "^1.66.1",
     "prettier": "^3.10.3"
   }

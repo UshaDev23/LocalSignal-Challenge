@@ -51,3 +51,7 @@ For future sessions record the selected model and effort before starting. Use a 
 - Try to falsify the demo with a paraphrased forward. Exact title matching misses it. Record this limitation and any change measured against a small labelled dataset.
 - Publish the reviewed repository, verify a green hosted check and attach the runnable source ZIP. Record the public URLs and a short demo video if permitted.
 
+
+## 22 December | Database preparation
+
+The builder has no Supabase account yet. Codex prepared a SQL migration and ran it against in-memory PostgreSQL via PGlite. This tests constraints and a denied visitor read before provisioning. Separate report rows preserve incident freshness. Three existing API tests and one schema test passed. No hosted project, data transfer or live integration is claimed. Model selection and reasoning effort unrecorded. Find this change with git log -- schema.test.js.
