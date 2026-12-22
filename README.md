@@ -70,11 +70,11 @@ GET /api returns reports and board arrays. POST /api accepts JSON and returns th
 
 Types 0–6 represent flooding, roadblocks, shelters, power, supplies, hospitals and other incidents. Reports disappear from active views after six hours. Untouched seed reports refresh on server restart for presentations. To reset, stop the server and rename data.json as a backup before restarting.
 
-The server normalizes whitespace and merges unverified submissions of the same category and case-insensitive title within about 110 m and 30 minutes. It updates the timestamp and count, retaining the original description. This can merge distinct events or refresh stale information. The illustrative score starts at 95 for verified examples and 40 otherwise, losing five points every 30 minutes down to zero. Repetition adds no points. Only seeded examples have verified status. Scores are not probabilities.
+The server normalizes whitespace and merges unverified submissions of the same category and case-insensitive title within about 110 m and 30 minutes. It records the latest repeat separately and increments the count. The original timestamp still controls age, score and expiry. Similar incidents can merge incorrectly, and forwards outside the window can appear new. The illustrative score starts at 95 for verified examples and 40 otherwise, losing five points every 30 minutes down to zero. Repetition adds no points. Only seeded examples have verified status. Scores are not probabilities.
 
 ## Tests
 
-Run `npm test` with Google Chrome installed and port 3101 free. The test starts an isolated in-memory server, checks filters, details, help matching, real API submission, mobile list and offline reload, then stops the server. It logs the number of loaded tiles. Manually check notification permissions, installation and third-party route results on the target device.
+Run `node --test api.test.js` for API checks or `npm test` for both suites with Google Chrome installed and port 3101 free. The test starts an isolated in-memory server, checks filters, details, help matching, real API submission, mobile list and offline reload, then stops the server. It logs the number of loaded tiles. Manually check notification permissions, installation and third-party route results on the target device.
 
 ## One-week plan
 
@@ -93,3 +93,4 @@ Run `npm test` with Google Chrome installed and port 3101 free. The test starts 
 Keep this project local. There is no authentication, moderation queue, rate limiting, durable multi-user database or independent verification. Avoid sensitive details. Reports and board posts remain on disk and in browser snapshots. External tile requests reveal the viewed area.
 
 Source selection is manual. AI extraction, automated social ingestion, background push, SMS and email are future work. Prioritize authorized feeds and human review, then add a geospatial database, audit history, expiry and resolution workflows, opt-in delivery, production map and routing services, and accessibility and field testing. Any future language model should suggest structured fields and possible duplicates for review. It should never assign verified status.
+

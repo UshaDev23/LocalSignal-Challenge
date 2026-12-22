@@ -159,6 +159,7 @@ data.reports.forEach((r, i) => {
 });
 app.get("/api", (_, res) => res.set("Cache-Control", "no-store").json(data));
 app.post("/api", (req, res) => {
+  let reportId;
   const b = req.body,
     clean = (k) =>
       typeof b?.[k] === "string"
@@ -193,8 +194,9 @@ app.post("/api", (req, res) => {
         Math.hypot(r.lat - lat, r.lng - lng) < 0.001 &&
         item.time - r.time < 1800000,
     );
+    reportId = same ? same.id : data.reports.length;
     if (same) {
-      same.time = item.time;
+      same.lastRepeat = item.time;
       same.count++;
     } else
       data.reports.unshift({
@@ -214,6 +216,6 @@ app.post("/api", (req, res) => {
   }
   if (!process.env.DEMO_TEST)
     fs.writeFileSync("data.json", JSON.stringify(data));
-  res.json(data);
+  res.json({ ...data, reportId });
 });
-app.listen(process.env.PORT || 3000, "127.0.0.1");
+module.exports = app.listen(process.env.PORT || 3000, "127.0.0.1");

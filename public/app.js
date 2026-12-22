@@ -164,7 +164,7 @@ function detail(id) {
   const r = data.reports.find((x) => x.id === id);
   show(
     esc(r.title),
-    `${badge(r)} · ${names[r.type]}<p>${esc(r.place)} · ${dist(r).toFixed(1)} km<br>Updated ${ago(r)} · ${new Date(r.time).toLocaleString()}</p>${esc(r.description)}<p>Source — ${esc(r.source)} · ${r.count} submission(s)</p><b>Demo trust score ${Math.max(0, (r.verified ? 95 : 40) - Math.floor(age(r) / 30) * 5)}/100</b><p>Based on sample verification status and age. No independent verification.</p><button class="primary" onclick="home();map.setView([${pos(r)}],16)">Show on map</button>`,
+    `${badge(r)} · ${names[r.type]}<p>${esc(r.place)} · ${dist(r).toFixed(1)} km<br>First reported ${ago(r)} · ${new Date(r.time).toLocaleString()}</p>${esc(r.description)}<p>Source — ${esc(r.source)} · ${r.count} submission(s)${r.lastRepeat ? "<br>Last repeat " + new Date(r.lastRepeat).toLocaleString() + ". Repeats do not refresh this report." : ""}</p><b>Demo trust score ${Math.max(0, (r.verified ? 95 : 40) - Math.floor(age(r) / 30) * 5)}/100</b><p>Based on sample verification status and age. No independent verification.</p><button class="primary" onclick="home();map.setView([${pos(r)}],16)">Show on map</button>`,
   );
 }
 const opts = (list, current) =>
@@ -230,7 +230,7 @@ function report(p = map.getCenter()) {
     `<small>Demo only. Do not include personal information.</small><label>Category<select name="category">${opts(names)}</select></label>${fields}<label>Source<select name="source">${opts(["Community", "WhatsApp", "Local news", "Phone", "Social media"])}</select></label><small>Pin at ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}. Pan before opening or right-click the map to change it.</small>`,
     "Submit unverified report",
     async (b) => {
-      await save({
+      const reportId = await save({
         ...b,
         type: names.indexOf(b.category),
         lat: p.lat,
@@ -238,11 +238,7 @@ function report(p = map.getCenter()) {
       });
       resetFilters();
       modal.close();
-      detail(
-        data.reports
-          .filter((r) => !r.verified)
-          .sort((a, b) => b.time - a.time)[0].id,
-      );
+      detail(reportId);
     },
   );
 }
@@ -327,10 +323,11 @@ async function sync(body) {
           tag: String(r.id),
         }),
       );
+  return next.reportId;
 }
 async function save(b) {
   try {
-    await sync(b);
+    return await sync(b);
   } catch {
     throw Error(
       "Could not confirm submission. Check fields and server connection.",

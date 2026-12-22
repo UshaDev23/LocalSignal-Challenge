@@ -1,4 +1,4 @@
-const key = "signal-1";
+const key = "signal-2";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches
@@ -22,3 +22,4 @@ self.addEventListener("fetch", (e) => {
   if (u.origin === location.origin && u.pathname != "/api")
     e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
 });
+
