@@ -94,3 +94,13 @@ Keep this project local. There is no authentication, moderation queue, rate limi
 
 Source selection is manual. AI extraction, automated social ingestion, background push, SMS and email are future work. Prioritize authorized feeds and human review, then add a geospatial database, audit history, expiry and resolution workflows, opt-in delivery, production map and routing services, and accessibility and field testing. Any future language model should suggest structured fields and possible duplicates for review. It should never assign verified status.
 
+
+## Workshop submission
+
+See [Codex Evidence Pack](EVIDENCE.md) for the lifecycle record, duplicate-forward demo and outstanding evidence. [AGENTS.md](AGENTS.md) describes contributor instructions. The API regression suite lives in api.test.js and the GitHub workflow in .github/workflows/checks.yml.
+
+For the runnable source release extract the ZIP, open the extracted folder, run npm ci and npm start, then visit http://127.0.0.1:3000. Internet access is needed for package installation and online map services. To rebuild the archive from a reviewed commit run:
+
+```sh
+git archive --format=zip --output=LocalSignal-source.zip HEAD
+```
