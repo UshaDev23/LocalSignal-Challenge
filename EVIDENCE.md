@@ -59,3 +59,7 @@ The builder has no Supabase account yet. Codex prepared a SQL migration and ran 
 ## Hosted schema and storage adapter
 
 Following project creation, Codex applied the schema through Supabase SQL Editor. pg_tables returned help_posts, incident_reports and incidents with rowsecurity true. No fixtures uploaded. The optional pg adapter passed local PGlite checks for duplicate submissions and help posts. Hosted Express connectivity awaits private configuration. Model and effort unrecorded. See git log -- postgres.js.
+
+## Hosted read verification
+
+The builder configured the private connection. Codex diagnosed the TLS trust chain and URI placeholder formatting. The pg pool now trusts the public Supabase CA locally with certificate verification enabled. A fresh Express instance returned HTTP 200 for GET /api and matched the direct hosted read with zero reports and zero help posts. No hosted writes tested. The first temporary probe had a Windows Node shutdown assertion after reading. The subsequent check closed the standalone pool normally. Model and effort unrecorded.

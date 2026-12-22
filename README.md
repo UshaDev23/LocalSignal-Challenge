@@ -114,3 +114,5 @@ For hosted setup create an empty LocalSignal project at https://supabase.com/das
 ## Enable hosted PostgreSQL
 
 With Node 24, run npm ci after updating dependencies. In the project root create a private .env with LOCALSIGNAL_DATABASE_URL set to the complete Session pooler URI from Supabase Connect. Substitute the URL-encoded database password locally. Omit query parameters. The pg driver checks the TLS certificate. Keep this server-only, use a dedicated least-privilege database role before deployment and never commit the URI. Restart npm start. Without this variable the local demo remains active. Hosted mode starts empty and never imports data.json. Only use fictional test data on this unauthenticated prototype.
+
+The server uses the public Supabase Root 2021 CA in prod-ca-2021.crt for database connections only. Replace the entire password placeholder including both square brackets. The certificate expires 26 April 2031. See [Supabase TLS guidance](https://supabase.com/docs/guides/platform/ssl-enforcement).

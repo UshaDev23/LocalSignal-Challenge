@@ -7,7 +7,12 @@ function connect(url) {
     );
   return new Pool({
     connectionString: url,
-    ssl: { rejectUnauthorized: true },
+    ssl: {
+      rejectUnauthorized: true,
+      ca: require("node:fs").readFileSync(
+        require("node:path").join(__dirname, "prod-ca-2021.crt"),
+      ),
+    },
     max: 3,
     connectionTimeoutMillis: 10000,
   });
