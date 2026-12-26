@@ -114,3 +114,9 @@ Node 24 npm ci and DEMO_TEST=1 npm test passed 12 tests and both Chrome flows. T
 The owner approved public access to a fictional read-only demo while retaining the private Supabase gate. Codex (GPT-6, effort unavailable) found five existing incidents outside the six-hour window. Instead of refreshing them or sharing a password, the server serializes the workshop fixtures before any submissions, with a fixed scenario clock. The public routes serve only that snapshot and explicitly listed assets. No database rows changed.
 
 Node 24 npm ci and DEMO_TEST=1 npm test passed 12 automated checks and both Chrome flows including the mobile and desktop demo, 12 pins, three help posts, a repeat, no private API requests and the existing offline checks. See git log -- demo/index.html for the release commit.
+
+## Public map with confirmed submissions
+
+The owner requested direct public browsing and removal of the judging scenario and password. Codex (GPT-6, effort unavailable) chose an explicit publication flag over deleting or exposing private workshop submissions. Five earlier incidents and four help posts remained private after migration. The public feed was empty. Matching new submissions exclude private incidents. New browser posts require a confirmed account and stay unverified.
+
+Node 24 npm ci and DEMO_TEST=1 npm test passed 12 tests and both Chrome flows, including mobile and offline. The schema test verifies that private fixtures are excluded even when a new title matches. Signed-in Chrome checks used a simulated identity. See git log -- supabase/migrations/20261226000100_public_feed.sql for the release commit.

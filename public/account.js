@@ -26,7 +26,7 @@ if (auth) {
   }
 }
 function canPost(resume) {
-  if (config === null || member) return true;
+  if ((config === null && window.isolatedTest) || member) return true;
   if (!auth) {
     show("Account unavailable", "<p>Reconnect and reload before posting.</p>");
     return false;

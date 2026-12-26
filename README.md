@@ -48,11 +48,11 @@ Open [LocalSignal](http://127.0.0.1:3000). On Windows use `npm.cmd` if PowerShel
 
 ## Five-minute demonstration
 
-1. Select Flooding and open a marker. Inspect the source, age, verification and score. Choose All to restore the feed. On mobile use View reports.
+1. Open the map without signing in. An empty map does not imply safety. If a flooding report exists, select Flooding and open a marker. Inspect the source, age, verification and score. Choose All to restore the feed. On mobile use View reports.
 2. Change the neighbourhood and radius under Nearby reports. Search by place or sort by distance. Distance is measured from the selected centre, independent of map panning.
-3. Right-click a map point or pan to the desired location and select Report incident. Enter a title, location label and source. The coordinates determine placement. Text labels are not geocoded.
+3. Log in with a confirmed account. Right-click a map point or pan to the desired location and select Report incident. Enter a title, location label and source. The coordinates determine placement. Text labels are not geocoded.
 4. Open a second window and watch for the report within 15 seconds. Open the bell for nearby hazards. Desktop alerts require permission and an open app.
-5. Open Help board and select the water request to see matching offers. Add an offer using the same resource. Matching compares opposite post types with identical resource categories across the entire board. No contact or dispatch workflow is included.
+5. Open Help board and select a water request if available to see matching offers. Add an offer using the same resource. Matching compares opposite post types with identical resource categories across the entire board. No contact or dispatch workflow is included.
 6. Under Routes choose a destination. The online router receives the area centre and destination coordinates. The app draws the first returned driving alternative that passes a roughly 150 m buffer check against active flooding, roadblock and Other pins. It cannot detect missing hazards, verify roads or guarantee a route. Public routing may be unavailable.
 7. In a supporting browser use Install app or Add to Home Screen. After the first successful online visit the shell and last snapshot can reopen offline. Tiles, live updates, submissions and routing need connectivity. Offline markers may lack map context.
 
@@ -68,7 +68,7 @@ GET /api returns reports and board arrays. POST /api accepts JSON and returns th
 {"kind":"Offer","resource":"Water","title":"10 bottles","place":"Adyar"}
 ```
 
-Types 0–6 represent flooding, roadblocks, shelters, power, supplies, hospitals and other incidents. Reports disappear from active views after six hours. Untouched seed reports refresh on server restart for presentations. To reset, stop the server and rename data.json as a backup before restarting.
+Types 0–6 represent flooding, roadblocks, shelters, power, supplies, hospitals and other incidents. Reports disappear from active views after six hours. Restarting does not refresh reports. Fictional fixtures run only in isolated tests.
 
 The server normalizes whitespace and merges unverified submissions of the same category and case-insensitive title within about 110 m and 30 minutes. It records the latest repeat separately and increments the count. The original timestamp still controls age, score and expiry. Similar incidents can merge incorrectly, and forwards outside the window can appear new. The illustrative score starts at 95 for verified examples and 40 otherwise, losing five points every 30 minutes down to zero. Repetition adds no points. Local verification badges are seeded. Hosted badges reflect workshop admin decisions. Scores are not probabilities.
 
@@ -90,7 +90,7 @@ Run `node --test api.test.js` for API checks or `npm test` for both suites with 
 
 ## Before public use
 
-Keep this project local. The local demo allows anonymous posts. The local JSON demo lacks moderation and shared database storage. Neither mode provides rate limiting or independent verification. Avoid sensitive details. Reports and board posts remain on disk and in browser snapshots. External tile requests reveal the viewed area.
+The hosted map is public. Anonymous posts are only enabled in isolated tests. The local JSON demo lacks moderation and shared database storage. Neither mode provides rate limiting or independent verification. Avoid sensitive details. Reports and board posts remain on disk and in browser snapshots. External tile requests reveal the viewed area.
 
 Source selection is manual. AI extraction, automated social ingestion, background push, SMS and email are future work. Prioritize authorized feeds and human review, then add a geospatial database, audit history, expiry and resolution workflows, opt-in delivery, production map and routing services, and accessibility and field testing. Any future language model should suggest structured fields and possible duplicates for review. It should never assign verified status.
 
@@ -163,10 +163,6 @@ Browser notifications are optional and may show titles and places on the lock sc
 
 See [the private rehearsal and rollback guide](DEPLOYMENT.md). The startup message identifies the address and storage mode. GET /api/ready checks database schema access in hosted mode. Production requires hosted storage and Auth with test flags unset. Saved local reports keep their timestamps across restarts.
 
-## Restricted Render preview
+## Public map
 
-Use the [staging guide](DEPLOYMENT.md#render-private-workshop-preview) and [Render Blueprint](render.yaml) from the repository. Default development remains loopback only. Use the repository for staging builds. The earlier Phase 6 archive predates the password gate.
-
-## Judging link
-
-Open /demo without signing in. The fictional Adyar scenario is frozen at 10:00 IST on 10 January 2026 and never reads the workshop database. Select Repeat example to compare the original 09:24 report with a 09:51 forward. The score uses the original age. The private app at / retains its workshop password and six-hour filter.
+Share the Render root URL. Anyone can browse the map and help board. New submissions require a confirmed Supabase login. Apply the public feed migration after moderation. Existing workshop records stay private. New reports start unverified and submitted pins, titles, descriptions and place labels are public. Never include private details. See [deployment checks](DEPLOYMENT.md).

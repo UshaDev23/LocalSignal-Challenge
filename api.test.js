@@ -130,41 +130,11 @@ test("saved report age survives restart in an isolated fixture directory", () =>
     fs.rmdirSync(cwd);
   }
 });
-test("staging protects assets and APIs without replacing account authentication", async (t) => {
-  const app = require("express")();
-  const gate = require("./staging");
-  assert.throws(() => gate(app, "short"));
-  const password = require("node:crypto").randomBytes(24).toString("hex");
-  gate(app, password);
-  app.get("/api", (_, res) => res.json({ ok: true }));
-  app.get("/api/me/admin", require("./auth").requireAccount({}), (_, res) =>
-    res.sendStatus(200),
-  );
-  const preview = app.listen(0, "127.0.0.1");
-  t.after(() => preview.close());
-  await require("node:events").once(preview, "listening");
-  const base = "http://127.0.0.1:" + preview.address().port;
-  for (const path of [
-    "/api",
-    "/index.html",
-    "/auth-config.js",
-    "/app.js",
-    "/api/me/admin",
-  ])
-    assert.equal((await fetch(base + path)).status, 401);
-  const login = (value) =>
-    fetch(base + "/preview", {
-      method: "POST",
-      body: new URLSearchParams({ password: value }),
-      redirect: "manual",
-    });
-  assert.equal((await login("wrong")).status, 401);
-  const result = await login(password);
-  assert.equal(result.status, 303);
-  const cookie = result.headers.get("set-cookie");
-  for (const flag of ["Secure", "HttpOnly", "SameSite=Lax"])
-    assert.ok(cookie.includes(flag));
-  const headers = { cookie: cookie.split(";")[0] };
-  assert.equal((await fetch(base + "/api", { headers })).status, 200);
-  assert.equal((await fetch(base + "/api/me/admin", { headers })).status, 401);
+test("map is public and the judging snapshot and password gate are gone", async () => {
+  const base = "http://127.0.0.1:" + server.address().port;
+  const page = await fetch(base);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /id="map"/);
+  for (const path of ["/demo", "/demo/sample.json", "/preview"])
+    assert.equal((await fetch(base + path)).status, 404);
 });

@@ -12,7 +12,7 @@ async function queue(db) {
        from localsignal.incident_reports where incident_id=i.id) as submissions,
       coalesce((select json_agg(json_build_object('reviewer',reviewer_id,'time',reviewed_at,'from',previous_status,'to',decision) order by id desc)
        from localsignal.moderation_history where incident_id=i.id),'[]') as history
-    from localsignal.incidents i order by i.first_reported_at desc`);
+    from localsignal.incidents i where i.is_public order by i.first_reported_at desc`);
   return rows;
 }
 async function decide(db, user, id, previous, decision) {
@@ -20,7 +20,7 @@ async function decide(db, user, id, previous, decision) {
     `
     with changed as (
       update localsignal.incidents set status=$4
-      where id=$2 and status=$3 and exists
+      where is_public and id=$2 and status=$3 and exists
         (select 1 from localsignal.admins where user_id=$1 for share)
       returning id
     )

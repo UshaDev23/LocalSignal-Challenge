@@ -18,7 +18,13 @@ function installAuth(app, hosted) {
     res
       .set("Cache-Control", "no-store")
       .type("js")
-      .send("window.localSignalAuth=" + JSON.stringify(config) + ";"),
+      .send(
+        "window.localSignalAuth=" +
+          JSON.stringify(config) +
+          ";window.isolatedTest=" +
+          Boolean(process.env.DEMO_TEST) +
+          ";",
+      ),
   );
   if (!enabled) return;
   const client = createClient(url, key, {

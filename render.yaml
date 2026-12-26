@@ -12,10 +12,6 @@ services:
         value: "24"
       - key: NODE_ENV
         value: production
-      - key: LOCALSIGNAL_STAGING
-        value: "1"
-      - key: STAGING_PASSWORD
-        generateValue: true
       - key: LOCALSIGNAL_DATABASE_URL
         sync: false
       - key: SUPABASE_URL

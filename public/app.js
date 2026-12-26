@@ -39,7 +39,7 @@ let center = JSON.parse(localStorage.center || "[13.0067,80.2565]"),
   radius = +(localStorage.radius || 5),
   type = -1,
   statusFilter = "All",
-  data = JSON.parse(localStorage.cache || '{"reports":[],"board":[]}'),
+  data = JSON.parse(localStorage.publicFeedV1 || '{"reports":[],"board":[]}'),
   online = false;
 const map = L.map("map", { zoomControl: false }).setView(center, 14),
   markers = L.layerGroup().addTo(map),
@@ -121,7 +121,13 @@ function render() {
   $("total").textContent = rows.length + " reports";
   $("feed").innerHTML =
     rows.map(card).join("") ||
-    '<center><p>No matching reports within this area.</p><button onclick="resetFilters()">Clear filters</button></center>';
+    (!nearby().length
+      ? "<center><p>" +
+        (online
+          ? "No recent incidents reported in your area."
+          : "No recent reports available offline.") +
+        '</p><p>This does not mean the area is safe.</p><button onclick="area()">Change area</button></center>'
+      : '<center><p>No matching reports within this area.</p><button onclick="resetFilters()">Clear filters</button></center>');
   markers.clearLayers();
   L.marker(center, {
     icon: L.divIcon({ className: "dot", iconSize: [19, 19] }),
@@ -236,7 +242,7 @@ function report(p = map.getCenter()) {
   if (!canPost(() => report(p))) return;
   form(
     "Report incident",
-    `<small>Demo only. Do not include personal information.</small><label>Category<select name="category">${opts(names)}</select></label>${fields}<label>Source<select name="source">${opts(["Community", "WhatsApp", "Local news", "Phone", "Social media"])}</select></label><small>Pin at ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}. Pan before opening or right-click the map to change it.</small>`,
+    `<small>Your report and pin will be public. Omit personal information.</small><label>Category<select name="category">${opts(names)}</select></label>${fields}<label>Source<select name="source">${opts(["Community", "WhatsApp", "Local news", "Phone", "Social media"])}</select></label><small>Pin at ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}. Pan before opening or right-click the map to change it.</small>`,
     "Submit unverified report",
     async (b) => {
       const reportId = await save({
@@ -278,7 +284,7 @@ function postHelp() {
   if (!canPost(postHelp)) return;
   form(
     "Post to help board",
-    `<small>Public demo. Omit private details.</small><select name="kind">${opts(["Need", "Offer"])}</select><select name="resource">${opts(["Water", "Food", "Shelter", "Transport", "Volunteers", "Medical"])}</select>${fields}`,
+    `<small>This post will be public. Omit private details.</small><select name="kind">${opts(["Need", "Offer"])}</select><select name="resource">${opts(["Water", "Food", "Shelter", "Transport", "Volunteers", "Medical"])}</select>${fields}`,
     "Post",
     async (b) => {
       await save(b);
@@ -306,8 +312,8 @@ async function sync(body) {
   const previous = data;
   data = next;
   online = true;
-  const initialized = Boolean(localStorage.cache);
-  localStorage.cache = JSON.stringify(data);
+  const initialized = Boolean(localStorage.publicFeedV1);
+  localStorage.publicFeedV1 = JSON.stringify(data);
   render();
   if (initialized) notifyChanges(previous);
   return next.reportId;

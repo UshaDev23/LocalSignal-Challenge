@@ -25,9 +25,9 @@ async function read(db) {
  (array_agg(r.description order by r.id))[1] as description,
  count(*)::int as count,case when count(*)>1 then max(r.submitted_at) end as "lastRepeat"
  from localsignal.incidents i join localsignal.incident_reports r on i.id=r.incident_id
- where i.status <> 'resolved' group by i.id order by i.id desc`);
+ where i.is_public and i.status <> 'resolved' group by i.id order by i.id desc`);
   const { rows: board } = await db.query(
-    "select kind,resource,title,place,description,created_at as time from localsignal.help_posts order by id desc",
+    "select kind,resource,title,place,description,created_at as time from localsignal.help_posts where is_public order by id desc",
   );
   for (const r of [...reports, ...board]) {
     r.time = +r.time;
@@ -38,7 +38,7 @@ async function read(db) {
     select i.id,i.title,i.place,i.category as type,i.latitude as lat,i.longitude as lng,
       h.decision as status,h.reviewed_at as time
     from localsignal.moderation_history h join localsignal.incidents i on i.id=h.incident_id
-    where h.decision=i.status and h.reviewed_at > now()-interval '6 hours'`);
+    where i.is_public and h.decision=i.status and h.reviewed_at > now()-interval '6 hours'`);
   for (const update of updates) update.time = +update.time;
   return { reports, board, updates };
 }
@@ -73,7 +73,7 @@ async function insert(db, b, owner = null) {
     b;
   if (kind) {
     await db.query(
-      "insert into localsignal.help_posts(kind,resource,title,place,description,owner_id) values ($1,$2,$3,$4,$5,$6)",
+      "insert into localsignal.help_posts(kind,resource,title,place,description,owner_id,is_public) values ($1,$2,$3,$4,$5,$6,true)",
       [kind, resource, title, place, description, owner],
     );
     return;
@@ -82,7 +82,7 @@ async function insert(db, b, owner = null) {
     "lock table localsignal.incidents in share row exclusive mode",
   );
   const { rows } = await db.query(
-    `select id from localsignal.incidents where status <> 'resolved' and category=$1 and lower(title)=lower($2)
+    `select id from localsignal.incidents where is_public and status <> 'resolved' and category=$1 and lower(title)=lower($2)
  and (latitude-$3)^2+(longitude-$4)^2 < 0.000001 and first_reported_at > now()-interval '30 minutes' order by id desc limit 1`,
     [type, title, lat, lng],
   );
@@ -90,7 +90,7 @@ async function insert(db, b, owner = null) {
     rows[0]?.id ??
     (
       await db.query(
-        "insert into localsignal.incidents(title,place,category,latitude,longitude) values ($1,$2,$3,$4,$5) returning id",
+        "insert into localsignal.incidents(title,place,category,latitude,longitude,is_public) values ($1,$2,$3,$4,$5,true) returning id",
         [title, place, type, lat, lng],
       )
     ).rows[0].id;

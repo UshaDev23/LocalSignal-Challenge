@@ -53,7 +53,18 @@ test("server storage returns a single incident and a matching help post", async 
   await db.exec(
     readFileSync("supabase/migrations/20261225000200_moderation.sql", "utf8"),
   );
+  await db.exec(
+    "insert into localsignal.incidents(title,place,category,latitude,longitude) values ('Demo','Adyar',0,13,80);insert into localsignal.incident_reports(incident_id,source) values (1,'Community');insert into localsignal.help_posts(kind,resource,title,place) values ('Need','Water','Workshop','Adyar')",
+  );
+  await db.exec(
+    readFileSync("supabase/migrations/20261226000100_public_feed.sql", "utf8"),
+  );
   const store = require("./postgres");
+  assert.deepEqual(await store.read(db), {
+    reports: [],
+    board: [],
+    updates: [],
+  });
   const item = {
     title: "Demo",
     place: "Adyar",
@@ -90,6 +101,7 @@ test("private profiles and ownership survive a shared incident", async (t) => {
     "20261222000100_core",
     "20261225000100_profiles",
     "20261225000200_moderation",
+    "20261226000100_public_feed",
   ])
     await db.exec(readFileSync("supabase/migrations/" + name + ".sql", "utf8"));
   const item = {
@@ -135,6 +147,7 @@ test("moderation is restricted, atomic and preserves freshness", async (t) => {
     "20261222000100_core",
     "20261225000100_profiles",
     "20261225000200_moderation",
+    "20261226000100_public_feed",
   ])
     await db.exec(readFileSync("supabase/migrations/" + name + ".sql", "utf8"));
   await db.query("insert into localsignal.admins values ($1)", [a]);
