@@ -19,6 +19,19 @@ app.use((req, res, next) => {
   });
   next();
 });
+// Only these fixed files and the fictional snapshot bypass the preview gate.
+const demoFiles = {
+  "/demo": "demo/index.html",
+  "/demo/demo.js": "demo/demo.js",
+  "/demo/style.css": "public/style.css",
+  "/demo/icon.svg": "public/icon.svg",
+  "/demo/leaflet.css": "node_modules/leaflet/dist/leaflet.css",
+  "/demo/leaflet.js": "node_modules/leaflet/dist/leaflet.js",
+  "/demo/lucide.js": "node_modules/lucide/dist/umd/lucide.min.js",
+};
+for (const [route, file] of Object.entries(demoFiles))
+  app.get(route, (_, res) => res.sendFile(file, { root: __dirname }));
+app.get("/demo/sample.json", (_, res) => res.type("json").send(sampleSnapshot));
 const staging = process.env.LOCALSIGNAL_STAGING === "1";
 if (process.env.RENDER === "true" && !staging)
   throw Error("Render requires restricted staging mode");
@@ -247,6 +260,22 @@ const board = [
   place,
   time: now,
 }));
+// Freeze before local submissions can mutate the demo arrays. Scenario time is 10:00 IST.
+const scenarioTime = Date.parse("2026-01-10T10:00:00+05:30");
+const sampleSnapshot = JSON.stringify({
+  time: scenarioTime,
+  reports: reports.map((r) => ({
+    ...r,
+    time: scenarioTime - (now - r.time),
+    ...(r.id === 6 ? { count: 2, lastRepeat: scenarioTime - 9 * 60000 } : {}),
+  })),
+  board: board.map(({ kind, resource, title, place }) => ({
+    kind,
+    resource,
+    title,
+    place,
+  })),
+});
 const data =
   !pool && !process.env.DEMO_TEST && fs.existsSync("data.json")
     ? JSON.parse(fs.readFileSync("data.json"))

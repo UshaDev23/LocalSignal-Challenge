@@ -108,3 +108,9 @@ Node 24 npm ci completed. The production npm audit reported zero known vulnerabi
 The owner chose a private LocalSignal repository and a free Render preview with restricted access. Codex (GPT-6, effort unavailable) chose a separate workshop session cookie so the existing bearer token still controls profile and moderation permissions. Direct asset and API requests without the cookie were a failure case. Default startup stays on loopback. The repository includes the accumulated workshop changes from earlier uncommitted phases. No sessions or commit dates were reconstructed.
 
 Node 24 npm ci and DEMO_TEST=1 npm test passed 12 tests and both Chrome flows. The gate test covered blocked requests, incorrect and correct passwords, cookie flags and guest admin rejection. The local history scan found no matches for configured secrets or common credential patterns. Render deployment and live HTTPS verification pending at preparation time. Commit reference: see git log -- render.yaml for the actual preparation commit.
+
+## Read-only judging scenario
+
+The owner approved public access to a fictional read-only demo while retaining the private Supabase gate. Codex (GPT-6, effort unavailable) found five existing incidents outside the six-hour window. Instead of refreshing them or sharing a password, the server serializes the workshop fixtures before any submissions, with a fixed scenario clock. The public routes serve only that snapshot and explicitly listed assets. No database rows changed.
+
+Node 24 npm ci and DEMO_TEST=1 npm test passed 12 automated checks and both Chrome flows including the mobile and desktop demo, 12 pins, three help posts, a repeat, no private API requests and the existing offline checks. See git log -- demo/index.html for the release commit.

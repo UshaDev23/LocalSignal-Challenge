@@ -1,4 +1,4 @@
-const key = "signal-7";
+const key = "signal-8";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches

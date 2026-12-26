@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#225be7" />
+    <title>LocalSignal · Fictional workshop demo</title>
+    <link rel="icon" href="/demo/icon.svg" />
+    <link rel="stylesheet" href="/demo/leaflet.css" />
+    <link rel="stylesheet" href="/demo/style.css" />
+    <style>
+      #scenario {
+        background: #fff2cc;
+        color: #643d04;
+        text-align: center;
+        font-weight: 600;
+        padding: 6px;
+        font-size: 13px;
+        height: 44px;
+        display: grid;
+        align-items: center;
+      }
+      main {
+        height: calc(100dvh - 118px);
+      }
+      @media (max-width: 850px) {
+        main {
+          height: calc(100dvh - 158px);
+        }
+      }
+      #example {
+        width: 100%;
+        background: #eaf1ff;
+        color: #174ac2;
+        margin: 8px 0;
+      }
+      #feed .meta {
+        flex-wrap: wrap;
+      }
+      dialog p {
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong><img src="/demo/icon.svg" width="38" />LocalSignal</strong>
+      <nav>
+        <button class="active" onclick="home()">Map</button>
+        <button onclick="help()">Help board</button>
+        <button onclick="detail(6)">Repeat example</button>
+      </nav>
+      <b>Read-only</b>
+    </header>
+    <div id="scenario">
+      Fictional sample data · No emergency dispatch or safety guarantee
+    </div>
+    <main>
+      <aside>
+        <section>
+          <div class="row">
+            <h1>Adyar, Chennai</h1>
+            <span id="live">Demo</span>
+          </div>
+          <p>Scenario time &middot; 10 Jan 2026, 10:00 IST</p>
+          <button id="example" onclick="detail(6)">
+            Why a repeat stays 36 minutes old
+          </button>
+          <div class="row">
+            <label class="search"
+              ><i data-lucide="search"></i
+              ><input
+                id="query"
+                placeholder="Search reports"
+                aria-label="Search reports"
+            /></label>
+          </div>
+          <div class="row small">
+            <b id="total"></b
+            ><select id="sort" aria-label="Sort">
+              <option>Most recent</option>
+              <option>Nearest</option>
+              <option>Verified first</option>
+            </select>
+          </div>
+        </section>
+        <div id="feed"></div>
+      </aside>
+      <article>
+        <div id="map"></div>
+        <div id="layers"></div>
+        <div class="controls">
+          <button onclick="map.zoomIn()" aria-label="Zoom in">+</button
+          ><button onclick="map.zoomOut()" aria-label="Zoom out">−</button
+          ><button onclick="home()" aria-label="Recenter">
+            <i data-lucide="locate-fixed"></i>
+          </button>
+        </div>
+        <div id="note">Demo data · Not for emergencies</div>
+        <button
+          id="mobile"
+          onclick="
+            document.body.classList.toggle('list');
+            this.innerText = document.body.classList.contains('list')
+              ? 'Show map'
+              : 'View reports';
+          "
+        >
+          View reports
+        </button>
+      </article>
+    </main>
+    <dialog>
+      <button id="close" aria-label="Close" onclick="modal.close()">×</button>
+      <div id="panel"></div>
+    </dialog>
+    <script src="/demo/leaflet.js"></script>
+    <script src="/demo/lucide.js"></script>
+    <script src="/demo/demo.js"></script>
+  </body>
+</html>

@@ -166,3 +166,7 @@ See [the private rehearsal and rollback guide](DEPLOYMENT.md). The startup messa
 ## Restricted Render preview
 
 Use the [staging guide](DEPLOYMENT.md#render-private-workshop-preview) and [Render Blueprint](render.yaml) from the repository. Default development remains loopback only. Use the repository for staging builds. The earlier Phase 6 archive predates the password gate.
+
+## Judging link
+
+Open /demo without signing in. The fictional Adyar scenario is frozen at 10:00 IST on 10 January 2026 and never reads the workshop database. Select Repeat example to compare the original 09:24 report with a 09:51 forward. The score uses the original age. The private app at / retains its workshop password and six-hour filter.

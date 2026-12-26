@@ -8,6 +8,31 @@ const { chromium } = require("playwright-core"),
   const browser = await chromium.launch({ channel: "chrome" });
   try {
     await ready;
+    const demo = await browser.newPage();
+    demo.setDefaultTimeout(7000);
+    const apiCalls = [];
+    demo.on("request", (req) => {
+      if (new URL(req.url()).pathname.startsWith("/api"))
+        apiCalls.push(req.url());
+    });
+    await demo.goto("http://127.0.0.1:3101/demo", {
+      waitUntil: "domcontentloaded",
+    });
+    await demo.waitForSelector(".pin");
+    assert.equal(await demo.locator(".pin").count(), 12);
+    await demo.click("#example");
+    assert.match(await demo.innerText("#panel"), /36 min ago/);
+    assert.match(await demo.innerText("#panel"), /09:51 IST/);
+    await demo.click("#close");
+    await demo.setViewportSize({ width: 390, height: 844 });
+    await demo.click("text=Help board");
+    assert.equal(await demo.locator("dialog section").count(), 3);
+    await demo.click("#close");
+    await demo.click("#mobile");
+    await demo.fill("#query", "underpass");
+    assert.equal(await demo.locator(".card").count(), 1);
+    assert.deepEqual(apiCalls, []);
+    await demo.close();
     const p = await browser.newPage();
     p.setDefaultTimeout(5000);
     const errors = [];
