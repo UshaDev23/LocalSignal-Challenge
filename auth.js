@@ -28,7 +28,9 @@ function installAuth(app, hosted) {
       detectSessionInUrl: false,
     },
   });
-  app.post("/api", requireAccount(client.auth));
+  const guard = requireAccount(client.auth);
+  app.post("/api", guard);
+  app.use("/api/me", guard);
 }
 function requireAccount(auth) {
   return async (req, res, next) => {

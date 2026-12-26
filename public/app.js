@@ -44,22 +44,27 @@ let center = JSON.parse(localStorage.center || "[13.0067,80.2565]"),
 const map = L.map("map", { zoomControl: false }).setView(center, 14),
   markers = L.layerGroup().addTo(map),
   line = L.layerGroup().addTo(map);
-const tiles = L.tileLayer(
-  "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-  {
-    maxZoom: 19,
-    attribution:
-      '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>',
-  },
-).addTo(map);
-tiles.on(
-  "tileerror",
-  () => ($("note").textContent = "Demo · Map tiles unavailable"),
-);
-tiles.on(
-  "tileload",
-  () => ($("note").textContent = "Demo data · Not for emergencies"),
-);
+const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution:
+    '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+}).addTo(map);
+const missingTiles = new Set();
+function mapNotice() {
+  $("note").textContent =
+    "Demo data · Not for emergencies" +
+    (missingTiles.size ? " · Map incomplete" : "");
+}
+tiles.on("tileerror", ({ tile }) => {
+  missingTiles.add(tile);
+  mapNotice();
+});
+tiles.on("tileunload tileload", ({ tile }) => {
+  if (missingTiles.delete(tile)) mapNotice();
+});
+window.addEventListener("online", () => {
+  if (missingTiles.size) tiles.redraw();
+});
 const pos = (r) => [r.lat, r.lng],
   dist = (r) => map.distance(center, pos(r)) / 1000,
   age = (r) => Math.max(0, Math.floor((Date.now() - r.time) / 60000)),
@@ -75,6 +80,8 @@ function nearby() {
     .sort((a, b) => b.time - a.time);
 }
 function badge(r) {
+  if (r.status === "disputed")
+    return `<span class="badge disputed">${icon("flag")} Disputed</span>`;
   return r.verified
     ? `<span class="badge">${icon("badge-check")} Verified</span>`
     : `<span class="badge pending">${icon("clock")} Unverified</span>`;
@@ -101,7 +108,8 @@ function render() {
     (r) =>
       (type < 0 || r.type === type) &&
       (statusFilter === "All" ||
-        r.verified === (statusFilter === "Verified")) &&
+        (r.status || (r.verified ? "verified" : "unverified")) ===
+          statusFilter.toLowerCase()) &&
       [r.title, r.place, names[r.type]]
         .join(" ")
         .toLowerCase()
@@ -133,10 +141,7 @@ function render() {
       .on("click", () => detail(r.id))
       .bindTooltip(esc(r.title)),
   );
-  $("bell").classList.toggle(
-    "new",
-    warnings().some((r) => r.time > +(localStorage.read || 0)),
-  );
+  updateBell();
   paint();
 }
 function resetFilters() {
@@ -191,7 +196,7 @@ function form(title, fields, submit, fn) {
 function filters() {
   form(
     "Filter reports",
-    `<label>Verification<select name="state">${opts(["All", "Verified", "Unverified"], statusFilter)}</select></label><label>Category<select name="layer">${opts(["All", ...names], names[type])}</select></label>`,
+    `<label>Verification<select name="state">${opts(["All", "Verified", "Unverified", "Disputed"], statusFilter)}</select></label><label>Category<select name="layer">${opts(["All", ...names], names[type])}</select></label>`,
     "Apply filters",
     (b) => {
       statusFilter = b.state;
@@ -210,17 +215,20 @@ const areas = {
 function area() {
   form(
     "Choose your area",
-    `<label>Neighbourhood<select name="place">${opts([...Object.keys(areas), "Map centre"], areaName)}</select></label><label>Radius (km)<select name="km">${opts([1, 2, 3, 5, 10], radius)}</select></label>`,
+    `<button type="button" id="gps" class="box">Use my location once</button><small>Permission required. Uses an approximate point for this tab. Map providers see the area. A submitted pin is public.</small><label>Neighbourhood<select name="place">${opts([...Object.keys(areas), "Map centre", ...(areaName === "Device area" ? [areaName] : [])], areaName)}</select></label><label>Radius (km)<select name="km">${opts([1, 2, 3, 5, 10], radius)}</select></label>`,
     "Update area",
     (b) => {
-      center = areas[b.place] || [map.getCenter().lat, map.getCenter().lng];
-      localStorage.center = JSON.stringify(center);
-      localStorage.area = areaName = b.place;
+      if (b.place !== "Device area") {
+        center = areas[b.place] || [map.getCenter().lat, map.getCenter().lng];
+        localStorage.center = JSON.stringify(center);
+        localStorage.area = areaName = b.place;
+      }
       localStorage.radius = radius = +b.km;
       home();
       render();
     },
   );
+  $("gps").onclick = locateOnce;
 }
 const fields =
   '<label>Title<input required maxlength="80" name="title"></label><label>Location name<input required maxlength="70" name="place"></label><label>Details<textarea maxlength="250" name="description"></textarea></label>';
@@ -278,27 +286,6 @@ function postHelp() {
     },
   );
 }
-function warnings() {
-  return nearby().filter((r) => [0, 1, 3, 6].includes(r.type));
-}
-function alerts() {
-  localStorage.read = Date.now();
-  $("bell").classList.remove("new");
-  show(
-    "Nearby alerts",
-    `<p>${esc(areaName)} · ${radius} km · Demo hazards</p><button class="box" onclick="enable()">${localStorage.notify === "on" ? "Disable" : "Enable"} desktop alerts while open</button>${warnings().map(card).join("") || "<p>No current alerts.</p>"}`,
-  );
-}
-async function enable() {
-  if (localStorage.notify === "on") localStorage.notify = "off";
-  else if (
-    window.Notification &&
-    (await Notification.requestPermission()) === "granted"
-  )
-    localStorage.notify = "on";
-  else return alert("Notifications unavailable or blocked.");
-  alerts();
-}
 async function sync(body) {
   const res = await fetch(
     "/api",
@@ -315,20 +302,14 @@ async function sync(body) {
   );
   if (res.status === 401) throw Error("Log in again to post.");
   if (!res.ok) throw Error("Check your input and connection.");
-  const next = await res.json(),
-    last = Math.max(0, ...data.reports.map((r) => r.time));
+  const next = await res.json();
+  const previous = data;
   data = next;
   online = true;
+  const initialized = Boolean(localStorage.cache);
   localStorage.cache = JSON.stringify(data);
   render();
-  if (last && localStorage.notify === "on")
-    for (const r of warnings().filter((x) => x.time > last))
-      navigator.serviceWorker?.ready.then((reg) =>
-        reg.showNotification("Demo alert", {
-          body: r.title + " · " + r.place,
-          tag: String(r.id),
-        }),
-      );
+  if (initialized) notifyChanges(previous);
   return next.reportId;
 }
 async function save(b) {

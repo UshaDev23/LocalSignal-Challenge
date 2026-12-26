@@ -1,6 +1,10 @@
 node_modules/
 data.json
-LocalSignal-source.zip
+*.zip
+*.pem
+*.key
+*.log
+.render/
 .env
 .env.*
 !.env.example

@@ -20,7 +20,7 @@ function connect(url) {
 async function read(db) {
   const { rows: reports } =
     await db.query(`select i.id,i.title,i.place,i.category as type,i.latitude as lat,i.longitude as lng,
- i.status='verified' as verified,i.first_reported_at as time,
+ i.status,i.status='verified' as verified,i.first_reported_at as time,
  (array_agg(r.source order by r.id))[1] as source,
  (array_agg(r.description order by r.id))[1] as description,
  count(*)::int as count,case when count(*)>1 then max(r.submitted_at) end as "lastRepeat"
@@ -33,15 +33,48 @@ async function read(db) {
     r.time = +r.time;
     if (r.lastRepeat) r.lastRepeat = +r.lastRepeat;
   }
-  return { reports, board };
+  // Keep reviewer identities and the private audit log out of public alerts.
+  const { rows: updates } = await db.query(`
+    select i.id,i.title,i.place,i.category as type,i.latitude as lat,i.longitude as lng,
+      h.decision as status,h.reviewed_at as time
+    from localsignal.moderation_history h join localsignal.incidents i on i.id=h.incident_id
+    where h.decision=i.status and h.reviewed_at > now()-interval '6 hours'`);
+  for (const update of updates) update.time = +update.time;
+  return { reports, board, updates };
 }
-async function insert(db, b) {
+async function profile(db, id, fields) {
+  if (fields) {
+    await db.query(
+      "insert into localsignal.profiles(id,display_name,locality) values ($1,$2,$3) on conflict(id) do update set display_name=excluded.display_name,locality=excluded.locality",
+      [id, fields.displayName, fields.locality],
+    );
+    return;
+  }
+  const { rows } = await db.query(
+    'select display_name as "displayName",locality from localsignal.profiles where id=$1',
+    [id],
+  );
+  const history = await db.query(
+    "select i.title,i.place,r.submitted_at as time,'Incident' as kind,i.status from localsignal.incident_reports r join localsignal.incidents i on i.id=r.incident_id where r.owner_id=$1 union all select title,place,created_at,kind,resource from localsignal.help_posts where owner_id=$1 order by time desc",
+    [id],
+  );
+  return {
+    ...(rows[0] || { displayName: "", locality: "" }),
+    posts: history.rows,
+  };
+}
+async function insert(db, b, owner = null) {
+  if (owner)
+    await db.query(
+      "insert into localsignal.profiles(id) values ($1) on conflict(id) do nothing",
+      [owner],
+    );
   const { title, place, description, kind, resource, type, lat, lng, source } =
     b;
   if (kind) {
     await db.query(
-      "insert into localsignal.help_posts(kind,resource,title,place,description) values ($1,$2,$3,$4,$5)",
-      [kind, resource, title, place, description],
+      "insert into localsignal.help_posts(kind,resource,title,place,description,owner_id) values ($1,$2,$3,$4,$5,$6)",
+      [kind, resource, title, place, description, owner],
     );
     return;
   }
@@ -49,7 +82,7 @@ async function insert(db, b) {
     "lock table localsignal.incidents in share row exclusive mode",
   );
   const { rows } = await db.query(
-    `select id from localsignal.incidents where status='unverified' and category=$1 and lower(title)=lower($2)
+    `select id from localsignal.incidents where status <> 'resolved' and category=$1 and lower(title)=lower($2)
  and (latitude-$3)^2+(longitude-$4)^2 < 0.000001 and first_reported_at > now()-interval '30 minutes' order by id desc limit 1`,
     [type, title, lat, lng],
   );
@@ -62,16 +95,16 @@ async function insert(db, b) {
       )
     ).rows[0].id;
   await db.query(
-    "insert into localsignal.incident_reports(incident_id,source,description) values ($1,$2,$3)",
-    [id, source, description],
+    "insert into localsignal.incident_reports(incident_id,source,description,owner_id) values ($1,$2,$3,$4)",
+    [id, source, description, owner],
   );
   return id;
 }
-async function save(pool, item) {
+async function save(pool, item, owner) {
   const client = await pool.connect();
   try {
     await client.query("begin");
-    const reportId = await insert(client, item);
+    const reportId = await insert(client, item, owner);
     const snapshot = await read(client);
     await client.query("commit");
     return { ...snapshot, reportId };
@@ -82,4 +115,4 @@ async function save(pool, item) {
     client.release();
   }
 }
-module.exports = { connect, read, save, insert };
+module.exports = { connect, read, save, insert, profile };

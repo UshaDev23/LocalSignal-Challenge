@@ -1,4 +1,4 @@
-const key = "signal-3";
+const key = "signal-7";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches
@@ -8,7 +8,9 @@ self.addEventListener("install", (e) =>
           "/",
           "/style.css",
           "/app.js",
+          "/alerts.js",
           "/account.js",
+          "/moderation.js",
           "/sdk/supabase.js",
           "/icon.svg",
           "/manifest.webmanifest",
@@ -21,6 +23,8 @@ self.addEventListener("install", (e) =>
 );
 self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
-  if (u.origin === location.origin && u.pathname != "/api")
-    e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+  if (u.origin === location.origin && !u.pathname.startsWith("/api"))
+    e.respondWith(
+      fetch(e.request).catch(() => caches.match(e.request, { cacheName: key })),
+    );
 });

@@ -18,7 +18,7 @@ Open [LocalSignal](http://127.0.0.1:3000). On Windows use `npm.cmd` if PowerShel
 | Component | Technology and purpose |
 | --- | --- |
 | Client | HTML, CSS and browser JavaScript for responsive map and list views |
-| Map | Leaflet 1.9, CARTO Voyager raster tiles and OpenStreetMap data |
+| Map | Leaflet 1.9 and standard OpenStreetMap street tiles for interactive local use. Follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). No key, bulk downloads or offline prefetching. |
 | Icons | Lucide served locally |
 | Server | Node.js and Express 5 for static files and a JSON API |
 | Storage | Local JSON file for posts and browser localStorage for settings and the last snapshot |
@@ -70,11 +70,11 @@ GET /api returns reports and board arrays. POST /api accepts JSON and returns th
 
 Types 0–6 represent flooding, roadblocks, shelters, power, supplies, hospitals and other incidents. Reports disappear from active views after six hours. Untouched seed reports refresh on server restart for presentations. To reset, stop the server and rename data.json as a backup before restarting.
 
-The server normalizes whitespace and merges unverified submissions of the same category and case-insensitive title within about 110 m and 30 minutes. It records the latest repeat separately and increments the count. The original timestamp still controls age, score and expiry. Similar incidents can merge incorrectly, and forwards outside the window can appear new. The illustrative score starts at 95 for verified examples and 40 otherwise, losing five points every 30 minutes down to zero. Repetition adds no points. Only seeded examples have verified status. Scores are not probabilities.
+The server normalizes whitespace and merges unverified submissions of the same category and case-insensitive title within about 110 m and 30 minutes. It records the latest repeat separately and increments the count. The original timestamp still controls age, score and expiry. Similar incidents can merge incorrectly, and forwards outside the window can appear new. The illustrative score starts at 95 for verified examples and 40 otherwise, losing five points every 30 minutes down to zero. Repetition adds no points. Local verification badges are seeded. Hosted badges reflect workshop admin decisions. Scores are not probabilities.
 
 ## Tests
 
-Run `node --test api.test.js` for API checks or `npm test` for both suites with Google Chrome installed and port 3101 free. The test starts an isolated in-memory server, checks filters, details, help matching, real API submission, mobile list and offline reload, then stops the server. It logs the number of loaded tiles. Manually check notification permissions, installation and third-party route results on the target device.
+Run `node --test api.test.js` for API checks or `npm test` for both suites with Google Chrome installed and port 3101 free. The test starts an isolated in-memory server, checks filters, details, help matching, real API submission, mobile list and offline reload, then stops the server. It checks the map provider and visible attribution. Inspect street labels visually because providers can return error images. Manually check notification permissions, installation and third-party route results on the target device.
 
 ## One-week plan
 
@@ -90,7 +90,7 @@ Run `node --test api.test.js` for API checks or `npm test` for both suites with 
 
 ## Before public use
 
-Keep this project local. The local demo allows anonymous posts. There is no moderation queue, rate limiting, durable multi-user database or independent verification. Avoid sensitive details. Reports and board posts remain on disk and in browser snapshots. External tile requests reveal the viewed area.
+Keep this project local. The local demo allows anonymous posts. The local JSON demo lacks moderation and shared database storage. Neither mode provides rate limiting or independent verification. Avoid sensitive details. Reports and board posts remain on disk and in browser snapshots. External tile requests reveal the viewed area.
 
 Source selection is manual. AI extraction, automated social ingestion, background push, SMS and email are future work. Prioritize authorized feeds and human review, then add a geospatial database, audit history, expiry and resolution workflows, opt-in delivery, production map and routing services, and accessibility and field testing. Any future language model should suggest structured fields and possible duplicates for review. It should never assign verified status.
 
@@ -113,7 +113,7 @@ For hosted setup create an empty LocalSignal project at https://supabase.com/das
 
 ## Enable hosted PostgreSQL
 
-With Node 24, run npm ci after updating dependencies. In the project root create a private .env with LOCALSIGNAL_DATABASE_URL set to the complete Session pooler URI from Supabase Connect. Substitute the URL-encoded database password locally. Omit query parameters. The pg driver checks the TLS certificate. Keep this server-only, use a dedicated least-privilege database role before deployment and never commit the URI. Restart npm start. Without this variable the local demo remains active. Hosted mode starts empty and never imports data.json. Only use fictional test data on this unauthenticated prototype.
+With Node 24, run npm ci after updating dependencies. In the project root create a private .env with LOCALSIGNAL_DATABASE_URL set to the complete Session pooler URI from Supabase Connect. Substitute the URL-encoded database password locally. Omit query parameters. The pg driver checks the TLS certificate. Keep this server-only, use a dedicated least-privilege database role before deployment and never commit the URI. Restart npm start. Without this variable the local demo remains active. Hosted mode starts empty and never imports data.json. Only use fictional test data.
 
 The server uses the public Supabase Root 2021 CA in prod-ca-2021.crt for database connections only. Replace the entire password placeholder including both square brackets. The certificate expires 26 April 2031. See [Supabase TLS guidance](https://supabase.com/docs/guides/platform/ssl-enforcement).
 
@@ -133,6 +133,36 @@ Enable email signups and confirmation in Supabase Authentication. Add http://127
 
 Choose Log in, then New here? Create account. Use a password of at least eight characters. Open the confirmation email on the same computer. Return to Log in if the browser did not automatically sign in. Account shows the current email and offers local logout. The Supabase JavaScript SDK persists and refreshes the session. Use a private device and log out after testing.
 
-Guests can browse the map and help board. The hosted API checks the bearer token with Supabase getUser and requires a confirmed email before accepting either type of post. Identity does not verify incident content. Posts are still public and are not linked to profiles. Profile records, role permissions, password recovery and moderation are future work.
+Guests can browse the map and help board. The hosted API checks the bearer token with Supabase getUser and requires a confirmed email before accepting either type of post. Identity does not verify incident content. Post content is public. Contributor identities are private. Password recovery remains future work.
 
 The server gate is in auth.js and the dialog and session logic in public/account.js. npm test includes auth.test.js for gate decisions and auth-browser.js on port 3102 for simulated mobile signup, confirmation prompt, login, reload and logout. These tests do not send email. A real inbox confirmation and signed-in write require separate live testing.
+
+## Phase 3 | Profiles and ownership
+
+For a fresh Supabase project apply [profiles](supabase/migrations/20261225000100_profiles.sql) once after the core migration. Both have already run on the workshop project. Restart the server after upgrades.
+
+Log in and open Account. My profile saves an optional private display name and locality. My reports lists your individual submissions including repeats and help posts. A profile is created on first save or submission. Older posts remain anonymous. Removing the Auth user deletes the profile and leaves public submissions anonymous. GET and PUT /api/me use the confirmed session identity. Private details require a connection and are excluded from the offline snapshot.
+
+## Phase 4 | Workshop moderation
+
+On a new installation apply [moderation](supabase/migrations/20261225000200_moderation.sql) after profiles. It has already run on the workshop project. Only a database maintainer should add or remove a confirmed user ID in localsignal.admins. There is no self-service role assignment. Reopen Account after changing permissions.
+
+Open Account → Admin dashboard. Choose Pending, Verified, Disputed or Resolved to see the count and submissions. Review the original and repeats before confirming Verify or Dispute. Only verified incidents can be resolved. Disputed incidents remain labelled on the public map. Resolved incidents leave the public feed. Active hosted incidents still merge matching repeats inside the original window, including after review.
+
+Decisions and history are written together. Only admins can view reviewer IDs and decision times through the app. Deleting a reviewer account clears its ID from history. Sample decisions provide no emergency dispatch or safety guarantee.
+
+## Phase 5 | Nearby alerts
+
+Open the bell and choose Change area. Pick a neighbourhood or Use my location once. The latter asks for permission, rounds the location to three decimal places and uses it in memory until reload or an area change. Choosing Map centre explicitly saves the chosen centre on this browser. Map providers see the viewed area, route requests include coordinates and submitted pins are public.
+
+In Preferences choose categories and a shared map and alert radius. Flooding, roadblocks, power and other hazards are selected initially. Preferences and read state are shared by users of this browser. Select an alert to read it or use Mark all read. The list shows the latest matching event per incident in the past six hours. A review time does not change incident freshness. The public API includes recent status updates without reviewer IDs.
+
+Browser notifications are optional and may show titles and places on the lock screen. The app checks every 15 seconds while open. Background tabs may be throttled and intermediate decisions between checks can be missed. There is no closed-app push or emergency delivery guarantee. Offline alerts reflect the last snapshot.
+
+## Phase 6 | Release rehearsal
+
+See [the private rehearsal and rollback guide](DEPLOYMENT.md). The startup message identifies the address and storage mode. GET /api/ready checks database schema access in hosted mode. Production requires hosted storage and Auth with test flags unset. Saved local reports keep their timestamps across restarts.
+
+## Restricted Render preview
+
+Use the [staging guide](DEPLOYMENT.md#render-private-workshop-preview) and [Render Blueprint](render.yaml) from the repository. Default development remains loopback only. Use the repository for staging builds. The earlier Phase 6 archive predates the password gate.

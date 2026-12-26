@@ -536,3 +536,55 @@ header .primary {
     display: none;
   }
 }
+
+.reviewStats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.reviewStats strong {
+  font-size: 1.3rem;
+  margin-right: 8px;
+}
+.reviewItem {
+  border-top: 1px solid #dce2eb;
+  margin-top: 18px;
+  padding-top: 16px;
+}
+.reviewItem h3 {
+  margin: 8px 0;
+}
+.reviewItem summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 8px 0;
+}
+.reviewItem button,
+#privateAccount > button {
+  margin: 6px 4px 0 0;
+}
+.badge.disputed {
+  color: #912238;
+  background: #ffe7eb;
+}
+
+.alertBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+#alertList {
+  margin-top: 12px;
+}
+#alertList small {
+  display: block;
+  margin-bottom: 4px;
+}
+dialog fieldset {
+  border: 1px solid #dce2eb;
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}

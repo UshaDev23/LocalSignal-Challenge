@@ -31,11 +31,72 @@ const { chromium } = require("playwright-core"),
     await p.click("text=Submit unverified report");
     await p.waitForSelector("text=Demo trust score");
     await p.click("#close");
-    console.log(
-      "Loaded map tiles",
-      await p.locator(".leaflet-tile-loaded").count(),
+    assert.match(
+      await p.locator(".leaflet-tile").first().getAttribute("src"),
+      /^https:\/\/tile\.openstreetmap\.org\//,
+    );
+    await p.waitForSelector(
+      ".leaflet-control-attribution a[href*='openstreetmap.org/copyright']",
     );
     await p.setViewportSize({ width: 390, height: 844 });
+    await p.context().grantPermissions(["geolocation", "notifications"]);
+    await p
+      .context()
+      .setGeolocation({ latitude: 13.006712, longitude: 80.256512 });
+    await p.click("#bell");
+    await p.click("text=Change area");
+    await p.click("#gps");
+    await p.waitForSelector("dialog", { state: "hidden" });
+    assert.equal(await p.evaluate(() => localStorage.getItem("center")), null);
+    await p.click("#bell");
+    await p.click("text=Preferences");
+    await p.selectOption("[name=km]", "1");
+    for (const i of [1, 3, 6]) await p.uncheck("[name=cat" + i + "]");
+    await p.check("[name=desktop]");
+    await p.click("form .primary");
+    await p.click("#readAll");
+    assert.equal(await p.innerText("#alertCount"), "0 unread");
+    const notices = await p.evaluate(async () => {
+      const log = [];
+      const reg = await navigator.serviceWorker.ready;
+      reg.showNotification = async (title) => log.push(title);
+      const r = {
+        id: 888,
+        time: Date.now(),
+        type: 0,
+        lat: 13.007,
+        lng: 80.257,
+        title: "Sample",
+        place: "Adyar",
+      };
+      const next = {
+        reports: [r, { ...r, id: 889, type: 1 }, { ...r, id: 890, lat: 14 }],
+      };
+      const original = data;
+      data = next;
+      notifyChanges(original);
+      data = { reports: [{ ...r, count: 2, lastRepeat: Date.now() }] };
+      notifyChanges(next);
+      for (const status of ["verified", "resolved"]) {
+        const before = data;
+        data = {
+          reports: status === "resolved" ? [] : [r],
+          updates: [{ ...r, status }],
+        };
+        notifyChanges(before);
+      }
+      updateBell();
+      await new Promise((done) => setTimeout(done, 75));
+      data = original;
+      return log;
+    });
+    assert.deepEqual(notices, [
+      "Demo · Reported",
+      "Demo · Verified",
+      "Demo · Resolved",
+    ]);
+    assert.match(await p.innerText("#alertList"), /Resolved/);
+    await p.click("#close");
     await p.click("#mobile");
     await p.waitForSelector("aside");
     await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
@@ -43,6 +104,7 @@ const { chromium } = require("playwright-core"),
     await p.unrouteAll();
     await p.reload({ waitUntil: "domcontentloaded" });
     await p.waitForSelector(".pin");
+    assert.match(await p.innerText("#note"), /Demo data · Not for emergencies/);
     assert.equal(errors.length, 0);
     console.log("Passed");
   } finally {

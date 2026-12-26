@@ -67,3 +67,44 @@ The builder configured the private connection. Codex diagnosed the TLS trust cha
 ## Phase 2 | Supabase Auth
 
 Builder request — add registration and login. Codex checked the dashboard, allowed the local return URL, integrated the official client and added a server check. Public reading preserves access to emergency information. Confirmed accounts are required for hosted writes. Live checks returned 200 from Auth settings and GET /api and 401 on a guest POST. Chrome with simulated responses covered password mismatch, confirmation instructions, login, persistent session and logout. The initial browser test raced server startup, so both browser tests now wait for a listening event. No signup emails or hosted test posts were sent. Model and effort unrecorded. See git log -- auth.js.
+
+## Hosted workshop samples
+
+The owner approved adding fictional examples to the empty hosted database so the map and board could demonstrate duplicate handling. Instead of importing local files, Codex (GPT-6, effort unavailable) used one transaction and the existing PostgreSQL insert logic. A repeated forward could mislead viewers about freshness. The waterlogging sample retained its original time 12 minutes before the simulated repeat and remained unverified. GET /api returned 200 with four incidents, five reports and four board posts. All titles carried [Demo]. Browser rendering was not checked. No commit created.
+
+## Signed-in report test
+
+The owner requested registration, login and submission testing. A form could open while omitting the token on submit. Codex (GPT-6, effort unavailable) extended the mobile Chrome test with simulated Supabase identity checks instead of sending mail or using personal credentials. Node 24 npm ci and DEMO_TEST=1 npm test passed all six checks and both Chrome flows, including offline reload and reading back an unverified signed-in report. Live settings showed email signup with confirmation and a guest POST returned 401. A real confirmed account and hosted submission remain untested. No commit created.
+
+## Phase 3 | Profiles and ownership
+
+The owner approved private profiles and personal history. Codex (GPT-6, effort unavailable) linked individual submissions instead of assigning a shared incident to one contributor. The server uses the confirmed identity to prevent owner impersonation. Profiles are created on first save or post. The hosted migration preserved five anonymous reports and four anonymous help posts. Node 24, npm ci and DEMO_TEST=1 npm test passed seven tests and both Chrome flows including mobile and offline. Two simulated identities shared an incident with separate histories. Chrome used simulated Auth and profile responses. After restart, guest GET and PUT /api/me returned 401 and the public feed returned 200 without owner IDs. Real account writes remain untested. No commit created.
+
+## Phase 4 | Admin moderation
+
+The owner requested an admin dashboard, review decisions and history with one administrator for checks. Codex (GPT-6, effort unavailable) used a database allowlist instead of editable profile roles. A reviewed incident could appear fresh when forwarded. The hosted merge now includes active reviewed incidents without changing their decision or age. The migration was applied and the loopback server restarted. No hosted decisions were made.
+
+Node 24 and locked dependencies from npm ci. DEMO_TEST=1 npm test passed eight tests and both Chrome flows, including mobile review with simulated responses and offline map reload. A separate isolated PGlite HTTP check with fixture identities returned 403 for a regular user, 400 for an illegal transition, 204 for verification and 409 for stale review. Live guest GET and POST returned 401 and the public feed returned five incidents without history. Signed-in hosted moderation remains untested. No commit created.
+The owner confirmed granting admin access to the only email-confirmed account. The hosted role check passed and the admin count was one. No identity was recorded here.
+
+## Street map repair
+
+The owner reported API key warnings instead of streets. Codex (GPT-6, effort unavailable) reproduced CARTO warning images counted as loaded tiles and chose standard OpenStreetMap for the local workshop over adding a CARTO key. Chrome visual inspection showed the Adyar River, roads, neighbourhoods and incident pins after the change. Cache version 6 retains the demo warning during tile failures. Node 24 with npm ci dependencies and DEMO_TEST=1 npm test passed eight automated checks and both Chrome flows including mobile and offline reload. No commit created.
+
+## Phase 5 | Nearby alerts
+
+The owner approved optional GPS, preferences, notification history and review alerts. Codex (GPT-6, effort unavailable) extended existing polling instead of collecting location subscriptions or adding a push service. A repeat could appear fresh if keyed by submission time. The bell uses incident ID, event type and original or review time, with the latest event per incident. GPS use is optional and the rounded point stays in memory by default.
+
+Node 24, npm ci and DEMO_TEST=1 npm test passed eight automated checks and both Chrome flows. Mobile Chrome used simulated GPS, granted permissions and intercepted notification delivery. One report, verification and resolution produced three notices total. Repeats, distant reports and excluded categories added none. Offline reload passed. The live loopback API returned 200 with five reports, no recent review events and no private reviewer or owner fields. Physical device GPS and OS delivery were not tested. No commit created.
+
+## Phase 6 | Deployment preparation
+
+The owner approved testing, security review and deployment preparation. Codex (GPT-6, effort unavailable) kept loopback binding and chose a private staging guide over public release. A restart could replace a saved report timestamp with a sample age. Removed the positional reset, added restart coverage, production configuration guards, response headers and readiness. No hosted data was modified.
+
+Node 24 npm ci completed. The production npm audit reported zero known vulnerabilities. DEMO_TEST=1 node --test api.test.js passed six checks. The isolated restart fixture intentionally used a temporary folder with demo mode disabled and no hosted settings. npm test passed 11 tests and both Chrome flows including mobile and offline reload. Production-mode loopback checks returned 200 for readiness with postgres, the public feed and assets, and 401 for guest profile and admin requests. No physical phone test, independent security audit, external deployment or commit.
+
+## Private GitHub and restricted staging
+
+The owner chose a private LocalSignal repository and a free Render preview with restricted access. Codex (GPT-6, effort unavailable) chose a separate workshop session cookie so the existing bearer token still controls profile and moderation permissions. Direct asset and API requests without the cookie were a failure case. Default startup stays on loopback. The repository includes the accumulated workshop changes from earlier uncommitted phases. No sessions or commit dates were reconstructed.
+
+Node 24 npm ci and DEMO_TEST=1 npm test passed 12 tests and both Chrome flows. The gate test covered blocked requests, incorrect and correct passwords, cookie flags and guest admin rejection. The local history scan found no matches for configured secrets or common credential patterns. Render deployment and live HTTPS verification pending at preparation time. Commit reference: see git log -- render.yaml for the actual preparation commit.

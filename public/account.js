@@ -4,6 +4,10 @@ const auth = config
   : null;
 let member = null;
 function updateAccount(user) {
+  if (member && member.id !== user?.id && $("privateAccount")) {
+    modal.close();
+    $("panel").replaceChildren();
+  }
   member = user;
   const button = $("account");
   button.hidden = false;
@@ -40,9 +44,12 @@ function account(register = false, resume = null) {
   if (member) {
     show(
       "Your account",
-      '<p id="identity"></p><button id="logout" class="box">Log out</button><p role="alert" id="logoutError"></p>',
+      '<div id="privateAccount"><p id="identity"></p><button id="profile" class="primary">My profile</button> <button id="historyButton" class="box">My reports</button><p id="loading" role="status"></p><button id="logout" class="box">Log out</button><p role="alert" id="logoutError"></p></div>',
     );
     $("identity").textContent = member.email;
+    adminButton($("privateAccount"));
+    $("profile").onclick = () => privateView(false);
+    $("historyButton").onclick = () => privateView(true);
     $("logout").onclick = async () => {
       const { error } = await auth.signOut({ scope: "local" });
       if (error) {
@@ -133,4 +140,64 @@ function confirmation(email) {
         ? "Please wait before requesting another email."
         : "Check your inbox and spam folder.";
   };
+}
+async function privateView(history) {
+  const loading = $("loading"),
+    id = member.id;
+  loading.textContent = "Loading...";
+  try {
+    const response = await fetch("/api/me", {
+      headers: await accountHeaders(),
+      cache: "no-store",
+    });
+    if (!response.ok) throw Error();
+    const data = await response.json();
+    if (!loading.isConnected || !modal.open || member?.id !== id) return;
+    const back =
+      '<button id="privateAccount" class="auth-switch" type="button">Back to account</button>';
+    if (history) {
+      show(
+        "My reports",
+        back +
+          "<p>Incident reports and help posts you submitted, newest first.</p>" +
+          (data.posts
+            .map(
+              (post) =>
+                `<article class="box"><small>${esc(post.kind)} &middot; ${esc(post.status)}</small><h3>${esc(post.title)}</h3><p>${esc(post.place)}<br>${new Date(post.time).toLocaleString()}</p></article>`,
+            )
+            .join("") || "<p>No submissions yet.</p>"),
+      );
+    } else {
+      form(
+        "My profile",
+        back +
+          `<p>Both fields are optional and private. Avoid personal details.</p>
+      <label>Display name<input name="displayName" maxlength="60"></label>
+      <label>Locality<input name="locality" maxlength="100"></label><p role="status" id="saved"></p>`,
+        "Save profile",
+        async (fields) => {
+          const saved = $("saved");
+          saved.textContent = "";
+          $("error").textContent = "";
+          const headers = await accountHeaders();
+          if (member?.id !== id || !saved.isConnected) return;
+          const result = await fetch("/api/me", {
+            method: "PUT",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify(fields),
+          });
+          if (!result.ok)
+            throw Error("Could not save your profile. Please retry.");
+          saved.textContent = "Profile saved.";
+        },
+      );
+      for (const field of ["displayName", "locality"])
+        document.querySelector("dialog [name=" + field + "]").value =
+          data[field];
+    }
+    $("privateAccount").onclick = () => account();
+  } catch {
+    loading.textContent =
+      "Could not load account details. Check your connection and log in again.";
+  }
 }

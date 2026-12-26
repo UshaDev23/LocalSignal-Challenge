@@ -1,6 +1,36 @@
 const express = require("express"),
   fs = require("node:fs"),
   app = express();
+if (
+  process.env.NODE_ENV === "production" &&
+  (!process.env.LOCALSIGNAL_DATABASE_URL ||
+    process.env.DEMO_TEST ||
+    process.env.AUTH_TEST)
+)
+  throw Error("Production requires hosted storage and disabled test flags");
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "geolocation=(self), camera=(), microphone=()",
+    "Content-Security-Policy":
+      "base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'",
+  });
+  next();
+});
+const staging = process.env.LOCALSIGNAL_STAGING === "1";
+if (process.env.RENDER === "true" && !staging)
+  throw Error("Render requires restricted staging mode");
+if (staging) {
+  if (process.env.NODE_ENV !== "production")
+    throw Error("Staging requires production configuration");
+  app.get("/healthz", async (_, res) => {
+    await pool.query("select 1 from localsignal.incidents limit 0");
+    res.sendStatus(200);
+  });
+  require("./staging")(app, process.env.STAGING_PASSWORD);
+}
 app.use(express.json({ limit: "10kb" }), express.static("public"));
 app.use("/leaflet", express.static("node_modules/leaflet/dist"));
 app.use("/icons", express.static("node_modules/lucide/dist/umd"));
@@ -11,6 +41,66 @@ const pool =
     : null;
 app.use("/sdk", express.static("node_modules/@supabase/supabase-js/dist/umd"));
 require("./auth").installAuth(app, Boolean(pool));
+if (pool) {
+  app.use("/api/me", (req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    next();
+  });
+  const moderation = require("./moderation");
+  app.get("/api/me/role", async (req, res) =>
+    res.json({ admin: await moderation.isAdmin(pool, req.userId) }),
+  );
+  app.use("/api/me/admin", async (req, res, next) => {
+    if (!(await moderation.isAdmin(pool, req.userId)))
+      return res.sendStatus(403);
+    next();
+  });
+  app.get("/api/me/admin", async (req, res) =>
+    res.json(await moderation.queue(pool)),
+  );
+  app.post("/api/me/admin", async (req, res) => {
+    const { id, previous, decision } = req.body || {};
+    const legal =
+      previous === "unverified"
+        ? ["verified", "disputed"]
+        : previous === "verified"
+          ? ["resolved"]
+          : [];
+    if (
+      !Number.isSafeInteger(id) ||
+      id < 1 ||
+      id > 2147483647 ||
+      !legal.includes(decision)
+    )
+      return res.sendStatus(400);
+    const changed = await moderation.decide(
+      pool,
+      req.userId,
+      id,
+      previous,
+      decision,
+    );
+    res.sendStatus(changed ? 204 : 409);
+  });
+  app.get("/api/me", async (req, res) =>
+    res.json(await postgres.profile(pool, req.userId)),
+  );
+  app.put("/api/me", async (req, res) => {
+    const { displayName, locality } = req.body || {};
+    if (
+      typeof displayName !== "string" ||
+      typeof locality !== "string" ||
+      displayName.length > 60 ||
+      locality.length > 100
+    )
+      return res.sendStatus(400);
+    await postgres.profile(pool, req.userId, {
+      displayName: displayName.trim(),
+      locality: locality.trim(),
+    });
+    res.sendStatus(204);
+  });
+}
 const now = Date.now();
 const reports = [
   [
@@ -161,8 +251,13 @@ const data =
   !pool && !process.env.DEMO_TEST && fs.existsSync("data.json")
     ? JSON.parse(fs.readFileSync("data.json"))
     : { reports, board };
-data.reports.forEach((r, i) => {
-  if (i < reports.length && r.count === 1) r.time = reports[i].time;
+app.get("/api/ready", async (_, res) => {
+  res.set("Cache-Control", "no-store");
+  if (pool)
+    await pool.query(`select i.status,r.owner_id,h.owner_id,p.display_name,a.user_id,m.decision
+    from localsignal.incidents i, localsignal.incident_reports r, localsignal.help_posts h,
+    localsignal.profiles p, localsignal.admins a, localsignal.moderation_history m limit 0`);
+  res.json({ ready: true, storage: pool ? "postgres" : "demo" });
 });
 app.get("/api", async (_, res) =>
   res
@@ -186,11 +281,15 @@ app.post("/api", async (req, res) => {
   if (["Need", "Offer"].includes(b.kind) && clean("resource")) {
     if (pool)
       return res.json(
-        await postgres.save(pool, {
-          ...item,
-          kind: b.kind,
-          resource: clean("resource"),
-        }),
+        await postgres.save(
+          pool,
+          {
+            ...item,
+            kind: b.kind,
+            resource: clean("resource"),
+          },
+          req.userId,
+        ),
       );
     data.board.unshift({ ...item, kind: b.kind, resource: clean("resource") });
   } else {
@@ -212,11 +311,14 @@ app.post("/api", async (req, res) => {
       : "Community";
     if (pool)
       return res.json(
-        await postgres.save(pool, { ...item, type, lat, lng, source }),
+        await postgres.save(
+          pool,
+          { ...item, type, lat, lng, source },
+          req.userId,
+        ),
       );
     const same = data.reports.find(
       (r) =>
-        !r.verified &&
         r.type === type &&
         r.title.toLowerCase() === item.title.toLowerCase() &&
         Math.hypot(r.lat - lat, r.lng - lng) < 0.001 &&
@@ -243,8 +345,19 @@ app.post("/api", async (req, res) => {
   res.json({ ...data, reportId });
 });
 app.use((err, req, res, next) =>
-  res.sendStatus(err.status === 400 ? 400 : 503),
+  res.sendStatus([400, 413, 415].includes(err.status) ? err.status : 503),
 );
-module.exports = app.listen(process.env.PORT || 3000, "127.0.0.1");
+module.exports = app.listen(
+  process.env.PORT || 3000,
+  staging ? "0.0.0.0" : "127.0.0.1",
+);
+if (require.main === module && !process.env.DEMO_TEST)
+  module.exports.once("listening", () =>
+    console.log(
+      staging
+        ? "LocalSignal restricted staging ready"
+        : `LocalSignal workshop http://127.0.0.1:${module.exports.address().port}/ (${pool ? "Supabase" : "local demo"})`,
+    ),
+  );
 if (process.send && process.env.DEMO_TEST)
   module.exports.once("listening", () => process.send("ready"));
