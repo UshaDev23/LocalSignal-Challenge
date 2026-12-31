@@ -8,20 +8,22 @@ LocalSignal keeps the original observation and later submissions separate. The m
 
 **Workshop prototype.** The public map can contain unverified community reports. Sample incidents are confined to isolated tests. An empty map does not establish safety. LocalSignal provides no emergency dispatch, guaranteed alerts or safe navigation.
 
+This repository contains the email-anonymized challenge history. The live deployment uses the same application code from a separate private repository.
+
 ## Try it as a judge
 
 1. [Open LocalSignal](https://localsignal-preview-rrex.onrender.com/) in a signed-out browser. No workshop password is required. On mobile, choose **View reports**.
 2. Change the area or radius, explore **Help board** or open the bell to see alert preferences. The map shows nearby incidents less than six hours old. A new installation or quiet area can be empty.
 3. Choose **Report incident** to see the sign-in requirement. You can close the dialog. Please keep fictional test submissions off the public map.
-4. To see the duplicate rule in action even with an empty map, run the focused test below. [Read the assertions](api.test.js) or [inspect the passing GitHub Actions run](https://github.com/UshaDev23/LocalSignal/actions/runs/51960846598).
+4. To see the duplicate rule in action even with an empty map, run the focused test below. [Read the assertions](api.test.js) or [inspect the public GitHub Actions checks](https://github.com/UshaDev23/LocalSignal-Challenge/actions/workflows/checks.yml).
 
 ## Run a clean copy
 
 Use Node.js 24 with npm. Run these commands from a terminal with Git installed, or download and extract the source and start at `npm ci` in the extracted directory.
 
 ```sh
-git clone https://github.com/UshaDev23/LocalSignal.git
-cd LocalSignal
+git clone https://github.com/UshaDev23/LocalSignal-Challenge.git
+cd LocalSignal-Challenge
 npm ci
 npm start
 ```
